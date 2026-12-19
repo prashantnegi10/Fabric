@@ -1,0 +1,112 @@
+-- Fabric notebook source
+
+-- METADATA ********************
+
+-- META {
+-- META   "kernel_info": {
+-- META     "name": "synapse_pyspark"
+-- META   },
+-- META   "dependencies": {
+-- META     "lakehouse": {
+-- META       "default_lakehouse": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+-- META       "default_lakehouse_name": "Himalaya_LH",
+-- META       "default_lakehouse_workspace_id": "c526fa68-b203-435f-af77-ee5ab1646ef9",
+-- META       "known_lakehouses": [
+-- META         {
+-- META           "id": "941eb963-bc77-4afd-a30e-0f20ee4f91e8"
+-- META         }
+-- META       ]
+-- META     }
+-- META   }
+-- META }
+
+-- CELL ********************
+
+-- MAGIC %%pyspark
+-- MAGIC # ============================================================
+-- MAGIC # GOLD: silver_sos -> gold_sos  (Himalaya_CPD_GT_SOS_VW_final)
+-- MAGIC # ============================================================
+-- MAGIC from pyspark.sql import functions as F
+-- MAGIC 
+-- MAGIC # ---------- CONFIG ----------
+-- MAGIC silver_table = "silver_sos"
+-- MAGIC sm_table     = "bronze_storemaster"
+-- MAGIC um_table     = "bronze_usermaster"         # <-- your usermaster table name
+-- MAGIC gold_table   = "gold_sos"
+-- MAGIC 
+-- MAGIC SM = dict(store="LIS Store Code", month="Month", year="Year", region="Region")          # <-- storemaster columns
+-- MAGIC UM = dict(user="Emp User ID", name="Employee Name", month="Month", year="Year")         # <-- usermaster columns
+-- MAGIC 
+-- MAGIC def c(x): return F.col(f"`{x}`")
+-- MAGIC def k(col): return F.upper(F.trim(F.coalesce(F.col(col).cast("string"), F.lit(""))))
+-- MAGIC def to_int(x): return F.expr(f"try_cast(trim(cast(`{x}` as string)) as int)")
+-- MAGIC 
+-- MAGIC sv = (spark.read.table(silver_table)
+-- MAGIC       .withColumn("_vyear",  F.year("VisitDate"))
+-- MAGIC       .withColumn("_vmonth", F.month("VisitDate"))
+-- MAGIC       .withColumn("_store",  k("LISStoreCode"))
+-- MAGIC       .withColumn("_user",   k("UserName")))
+-- MAGIC 
+-- MAGIC before = sv.count()
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # 1. Store master: Region IS NOT NULL  (Month/Year from VisitDate)
+-- MAGIC # ============================================================
+-- MAGIC sm_keys = (spark.read.table(sm_table)
+-- MAGIC            .filter(c(SM["region"]).isNotNull() & (F.trim(c(SM["region"]).cast("string")) != ""))
+-- MAGIC            .select(k(SM["store"]).alias("_store"),
+-- MAGIC                    to_int(SM["year"]).alias("_vyear"),
+-- MAGIC                    to_int(SM["month"]).alias("_vmonth"))
+-- MAGIC            .distinct())
+-- MAGIC 
+-- MAGIC sv = sv.join(sm_keys, ["_store", "_vyear", "_vmonth"], "left_semi")
+-- MAGIC after_sm = sv.count()
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # 2. Usermaster EXISTS: same user + Year + Month, Employee Name not null
+-- MAGIC # ============================================================
+-- MAGIC um_keys = (spark.read.table(um_table)
+-- MAGIC            .filter(c(UM["name"]).isNotNull())
+-- MAGIC            .select(k(UM["user"]).alias("_user"),
+-- MAGIC                    to_int(UM["year"]).alias("_vyear"),
+-- MAGIC                    to_int(UM["month"]).alias("_vmonth"))
+-- MAGIC            .distinct())
+-- MAGIC 
+-- MAGIC sv = sv.join(um_keys, ["_user", "_vyear", "_vmonth"], "left_semi")
+-- MAGIC after_um = sv.count()
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # 3. Keys
+-- MAGIC # ============================================================
+-- MAGIC ym = F.concat_ws("_", F.col("_vyear").cast("string"),
+-- MAGIC                  F.lpad(F.col("_vmonth").cast("string"), 2, "0"))
+-- MAGIC 
+-- MAGIC gold = (sv.withColumn("MonthYearStoreKey", F.concat_ws("_", ym, F.col("LISStoreCode")))
+-- MAGIC           .withColumn("MonthYearUserKey",  F.concat_ws("_", ym, F.col("UserName")))
+-- MAGIC           .drop("_vyear", "_vmonth", "_store", "_user", "silver_load_ts")
+-- MAGIC           .withColumn("gold_load_ts", F.current_timestamp()))
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # 4. Write gold
+-- MAGIC # ============================================================
+-- MAGIC (gold.write.format("delta").mode("overwrite")
+-- MAGIC      .option("overwriteSchema", "true").saveAsTable(gold_table))
+-- MAGIC 
+-- MAGIC print(f"Silver rows: {before} | after store master filter: {after_sm} | "
+-- MAGIC       f"after usermaster filter (gold): {after_um}")
+-- MAGIC 
+-- MAGIC display(spark.sql(f"""
+-- MAGIC     SELECT CategoryTrackingName,
+-- MAGIC            COUNT(*)                                                     AS rows,
+-- MAGIC            ROUND(SUM(Facing_Updated) * 100 / NULLIF(SUM(Total_Updated), 0), 2) AS SOS_pct,
+-- MAGIC            MAX(SOS_Target)                                              AS SOS_Target
+-- MAGIC     FROM {gold_table}
+-- MAGIC     GROUP BY 1 ORDER BY 2 DESC
+-- MAGIC """))
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "python",
+-- META   "language_group": "synapse_pyspark"
+-- META }
