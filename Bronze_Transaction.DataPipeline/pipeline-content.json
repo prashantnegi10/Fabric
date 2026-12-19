@@ -1,0 +1,1480 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "Copy",
+        "typeProperties": {
+          "source": {
+            "type": "SqlServerSource",
+            "sqlReaderQuery": "SELECT [ISPStoreAttendance_NormalExportId], [Month], [Year], [Region], [State], [City], [RSMCode], [BranchCode], [ASMCode], [SOCode], [SupervisorCode], [ISPCode], [UserName], [FullName], [Designation], [ClientStoreCode], [LISStoreCode], [StoreName], [StoreAddress], [Format], [ChainCode], [ChainName], [SubChainName], [StoreType], [StoreClub], [DistributorCode], [DistributorName], [VisitDate], [PJPStatus], CONVERT(varchar(8), [CheckIn-Time], 108) AS [CheckIn-Time], CONVERT(varchar(8), [CheckOut-Time], 108) AS [CheckOut-Time], [TimeDuration], [AutoCheckOutStatus], [NoPermissionReason], [InLatitude], [InLongitude], [OutLatitude], [OutLongitude], [StoreCheck-InImageLink], [StoreCheck-OutImageLink], [NoPermissionImageLink], [AttendanceType], [IsAudited]\nFROM CargillManagement.ISPStoreAttendance_NormalExport\nWHERE TRY_CONVERT(date, [VisitDate], 103) >= DATEADD(DAY, -7, CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'India Standard Time' AS date))\n  AND TRY_CONVERT(date, [VisitDate], 103) <  CAST(SYSDATETIMEOFFSET() AT TIME ZONE 'India Standard Time' AS date)",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00",
+            "datasetSettings": {
+              "type": "SqlServerTable",
+              "typeProperties": {
+                "schema": "CargillManagement",
+                "table": "ISPStoreAttendance_NormalExport",
+                "database": "PowerBI_LISV2"
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "9c4bba64-b9f8-46fc-9679-2d6a48cb29c1"
+              },
+              "annotations": []
+            }
+          },
+          "sink": {
+            "type": "LakehouseTableSink",
+            "tableActionOption": "OverwriteSchema",
+            "applyVOrder": false,
+            "enableTimestampNtz": false,
+            "partitionOption": "None",
+            "datasetSettings": {
+              "type": "LakehouseTable",
+              "typeProperties": {
+                "schema": "dbo",
+                "table": "StoreAttendance_Stagging"
+              },
+              "schema": [],
+              "linkedService": {
+                "name": "Himalaya_LH",
+                "properties": {
+                  "type": "Lakehouse",
+                  "typeProperties": {
+                    "artifactId": "ee4f91e8-0f20-a30e-4afd-bc77941eb963",
+                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "rootFolder": "Tables"
+                  },
+                  "annotations": []
+                }
+              },
+              "annotations": []
+            }
+          },
+          "translator": {
+            "type": "TabularTranslator",
+            "typeConversion": true,
+            "typeConversionSettings": {
+              "allowDataTruncation": true,
+              "treatBooleanAsNumber": false
+            }
+          },
+          "enableStaging": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "StoreAttendance",
+        "dependsOn": [
+          {
+            "activity": "Wait1",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "c5b40158-80ff-a311-46c1-9ede000cae01",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "storeAttendance_stagging",
+        "dependsOn": [
+          {
+            "activity": "StoreAttendance",
+            "dependencyConditions": [
+              "Completed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "264980d4-dcfb-9779-4093-2ff0ed6925ff",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "silver",
+        "dependsOn": [
+          {
+            "activity": "storeAttendance_stagging",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "2964c782-ecb8-8c18-4adf-4ad154834d44",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Gold",
+        "dependsOn": [
+          {
+            "activity": "silver",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Copy",
+        "typeProperties": {
+          "source": {
+            "type": "SqlServerSource",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00",
+            "datasetSettings": {
+              "type": "SqlServerTable",
+              "typeProperties": {
+                "schema": "CargillManagement",
+                "table": "ISPAttendanceMasterExport",
+                "database": "PowerBI_LISV2"
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "9c4bba64-b9f8-46fc-9679-2d6a48cb29c1"
+              },
+              "annotations": []
+            }
+          },
+          "sink": {
+            "type": "LakehouseTableSink",
+            "tableActionOption": "OverwriteSchema",
+            "applyVOrder": false,
+            "enableTimestampNtz": false,
+            "partitionOption": "None",
+            "datasetSettings": {
+              "type": "LakehouseTable",
+              "typeProperties": {
+                "schema": "dbo",
+                "table": "UserAttendance_Staging"
+              },
+              "schema": [],
+              "linkedService": {
+                "name": "Himalaya_LH",
+                "properties": {
+                  "type": "Lakehouse",
+                  "typeProperties": {
+                    "artifactId": "ee4f91e8-0f20-a30e-4afd-bc77941eb963",
+                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "rootFolder": "Tables"
+                  },
+                  "annotations": []
+                }
+              },
+              "annotations": []
+            }
+          },
+          "translator": {
+            "type": "TabularTranslator",
+            "typeConversion": true,
+            "typeConversionSettings": {
+              "allowDataTruncation": true,
+              "treatBooleanAsNumber": false
+            }
+          },
+          "enableStaging": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "User Attendance",
+        "dependsOn": [
+          {
+            "activity": "Wait1",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "ca6eb6ce-bb0d-a881-44f7-1f876832a4cd",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "UserAttendance_Staging",
+        "dependsOn": [
+          {
+            "activity": "User Attendance",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "c7bfdc38-c254-b8a6-43af-ef0e6616686d",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "UserAttendance_Silver",
+        "dependsOn": [
+          {
+            "activity": "UserAttendance_Staging",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "b4075484-5353-a05c-4774-35ea21a61e1b",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Gold_UserAttendance",
+        "dependsOn": [
+          {
+            "activity": "UserAttendance_Silver",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Copy",
+        "typeProperties": {
+          "source": {
+            "type": "SqlServerSource",
+            "sqlReaderQuery": "SELECT\n    [PrimaryShelfStockReportExportId], [VisitID],\n    [SubmittedDate&Time]  AS [SubmittedDateTime],\n    [SyncDate&Time]       AS [SyncDateTime],\n    [Month], [Year], [Region], [State], [City],\n    [BranchCode], [ASMCode], [SOCode], [SupervisorCode], [ISPCode],\n    [Username], [FullName], [Designation],\n    [ClientStoreCode], [LISStoreCode], [StoreName], [StoreAddress], [Format],\n    [ChainCode], [ChainName], [SubChainName], [StoreType], [StoreClub],\n    [Distributorcode], [DistributorName], [PJPStatus],\n    [ProductCode], [ProductName], [MRP], [MAQ], [ProductStatus], [MandatoryStatus],\n    [MSLStatus], [Quantity], [Amount], [CSP], [Latitude], [Longitude], [Comment],\n    [RSMCode], [ProductStatusasperMAQ], [MFD], [ExpiryDate], [DamageQuantity],\n    [MasterLatitude], [MasterLongitude], [Distance]\nFROM [CargillManagement].[PrimaryShelfStockReportExport]          -- <-- your schema.table\nWHERE [SubmittedDate&Time] >= CAST(DATEADD(DAY, -7, DATEADD(MINUTE, 330, GETUTCDATE())) AS date)  -- today - 7 (IST)\n  AND [SubmittedDate&Time] <  CAST(DATEADD(MINUTE, 330, GETUTCDATE()) AS date);                   -- ",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00",
+            "datasetSettings": {
+              "type": "SqlServerTable",
+              "typeProperties": {
+                "database": "PowerBI_LISV2"
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "9c4bba64-b9f8-46fc-9679-2d6a48cb29c1"
+              },
+              "annotations": []
+            }
+          },
+          "sink": {
+            "type": "LakehouseTableSink",
+            "tableActionOption": "OverwriteSchema",
+            "applyVOrder": false,
+            "enableTimestampNtz": false,
+            "partitionOption": "None",
+            "datasetSettings": {
+              "type": "LakehouseTable",
+              "typeProperties": {
+                "schema": "dbo",
+                "table": "MSL_Stagging"
+              },
+              "schema": [],
+              "linkedService": {
+                "name": "Himalaya_LH",
+                "properties": {
+                  "type": "Lakehouse",
+                  "typeProperties": {
+                    "artifactId": "ee4f91e8-0f20-a30e-4afd-bc77941eb963",
+                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "rootFolder": "Tables"
+                  },
+                  "annotations": []
+                }
+              },
+              "annotations": []
+            }
+          },
+          "translator": {
+            "type": "TabularTranslator",
+            "typeConversion": true,
+            "typeConversionSettings": {
+              "allowDataTruncation": true,
+              "treatBooleanAsNumber": false
+            }
+          },
+          "enableStaging": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "MSL_Stagging",
+        "dependsOn": [
+          {
+            "activity": "Wait1",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Copy",
+        "typeProperties": {
+          "source": {
+            "type": "SqlServerSource",
+            "sqlReaderQuery": "SELECT *\nFROM [CargillManagement].[CategoryTrackingAIV3OverallDataExport]\nWHERE COALESCE(\n          TRY_CONVERT(date, [SubmittedDate&Time], 105),\n          TRY_CONVERT(date, [SubmittedDate&Time], 103),\n          TRY_CONVERT(date, [SubmittedDate&Time], 120),\n          TRY_CONVERT(date, [SubmittedDate&Time])\n      ) >= CAST(DATEADD(DAY, -7, DATEADD(MINUTE, 330, GETUTCDATE())) AS date)   -- today - 7 (IST)\n  AND COALESCE(\n          TRY_CONVERT(date, [SubmittedDate&Time], 105),\n          TRY_CONVERT(date, [SubmittedDate&Time], 103),\n          TRY_CONVERT(date, [SubmittedDate&Time], 120),\n          TRY_CONVERT(date, [SubmittedDate&Time])\n      ) <  CAST(DATEADD(MINUTE, 330, GETUTCDATE()) AS date);                 ",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00",
+            "datasetSettings": {
+              "type": "SqlServerTable",
+              "typeProperties": {
+                "schema": "CargillManagement",
+                "table": "CategoryTrackingAIV3OverallDataExport",
+                "database": "PowerBI_LISV2"
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "9c4bba64-b9f8-46fc-9679-2d6a48cb29c1"
+              },
+              "annotations": []
+            }
+          },
+          "sink": {
+            "type": "LakehouseTableSink",
+            "tableActionOption": "OverwriteSchema",
+            "applyVOrder": false,
+            "enableTimestampNtz": false,
+            "partitionOption": "None",
+            "datasetSettings": {
+              "type": "LakehouseTable",
+              "typeProperties": {
+                "schema": "dbo",
+                "table": "SOS_AI_Stagging"
+              },
+              "schema": [],
+              "linkedService": {
+                "name": "Himalaya_LH",
+                "properties": {
+                  "type": "Lakehouse",
+                  "typeProperties": {
+                    "artifactId": "ee4f91e8-0f20-a30e-4afd-bc77941eb963",
+                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "rootFolder": "Tables"
+                  },
+                  "annotations": []
+                }
+              },
+              "annotations": []
+            }
+          },
+          "translator": {
+            "type": "TabularTranslator",
+            "typeConversion": true,
+            "typeConversionSettings": {
+              "allowDataTruncation": true,
+              "treatBooleanAsNumber": false
+            }
+          },
+          "enableStaging": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "SOS_AI_Stagging",
+        "dependsOn": [
+          {
+            "activity": "Wait1",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Copy",
+        "typeProperties": {
+          "source": {
+            "type": "SqlServerSource",
+            "sqlReaderQuery": "select * from CargillManagement.CategoryTrackingVisitExport",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00",
+            "datasetSettings": {
+              "type": "SqlServerTable",
+              "typeProperties": {
+                "schema": "CargillManagement",
+                "table": "CategoryTrackingVisitExport",
+                "database": "PowerBI_LISV2"
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "9c4bba64-b9f8-46fc-9679-2d6a48cb29c1"
+              },
+              "annotations": []
+            }
+          },
+          "sink": {
+            "type": "LakehouseTableSink",
+            "tableActionOption": "OverwriteSchema",
+            "applyVOrder": false,
+            "enableTimestampNtz": false,
+            "partitionOption": "None",
+            "datasetSettings": {
+              "type": "LakehouseTable",
+              "typeProperties": {
+                "schema": "dbo",
+                "table": "SOS_DATA"
+              },
+              "schema": [],
+              "linkedService": {
+                "name": "Himalaya_LH",
+                "properties": {
+                  "type": "Lakehouse",
+                  "typeProperties": {
+                    "artifactId": "ee4f91e8-0f20-a30e-4afd-bc77941eb963",
+                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "rootFolder": "Tables"
+                  },
+                  "annotations": []
+                }
+              },
+              "annotations": []
+            }
+          },
+          "translator": {
+            "type": "TabularTranslator",
+            "typeConversion": true,
+            "typeConversionSettings": {
+              "allowDataTruncation": true,
+              "treatBooleanAsNumber": false
+            }
+          },
+          "enableStaging": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "SOS_DATA_Stagging",
+        "dependsOn": [
+          {
+            "activity": "Wait1",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "4676e765-b835-8be8-4e50-4b75f2425e6f",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "SOS_Stagging",
+        "dependsOn": [
+          {
+            "activity": "SOS_AI_Stagging",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "SOS_DATA_Stagging",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "9f1193a4-6e45-858d-49a5-60b730b7c75c",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "silver_sos",
+        "dependsOn": [
+          {
+            "activity": "SOS_Stagging",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "f64885e8-a320-be6b-41ba-08ae4ab11ab7",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "gold_sos",
+        "dependsOn": [
+          {
+            "activity": "silver_sos",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "3423c871-2298-88f2-4803-1aebf21c258d",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "silver_msl",
+        "dependsOn": [
+          {
+            "activity": "msl_move_stagging",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "f7dad331-d659-b65b-44e1-fdbb820b9298",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "gold_msl",
+        "dependsOn": [
+          {
+            "activity": "silver_msl",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "8bc5d846-6354-9194-4a80-9d612eaca982",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "msl_move_stagging",
+        "dependsOn": [
+          {
+            "activity": "MSL_Stagging",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Copy",
+        "typeProperties": {
+          "source": {
+            "type": "SqlServerSource",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00",
+            "datasetSettings": {
+              "type": "SqlServerTable",
+              "typeProperties": {
+                "schema": "CargillManagement",
+                "table": "AdhocVisibilityAppInputReport",
+                "database": "PowerBI_LISV2"
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "9c4bba64-b9f8-46fc-9679-2d6a48cb29c1"
+              },
+              "annotations": []
+            }
+          },
+          "sink": {
+            "type": "LakehouseTableSink",
+            "tableActionOption": "OverwriteSchema",
+            "applyVOrder": false,
+            "enableTimestampNtz": false,
+            "partitionOption": "None",
+            "datasetSettings": {
+              "type": "LakehouseTable",
+              "typeProperties": {
+                "schema": "",
+                "table": "Free_AppInput"
+              },
+              "schema": [],
+              "linkedService": {
+                "name": "Himalaya_LH",
+                "properties": {
+                  "type": "Lakehouse",
+                  "typeProperties": {
+                    "artifactId": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+                    "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9",
+                    "rootFolder": "Tables"
+                  },
+                  "annotations": []
+                }
+              },
+              "annotations": []
+            }
+          },
+          "translator": {
+            "type": "TabularTranslator",
+            "typeConversion": true,
+            "typeConversionSettings": {
+              "allowDataTruncation": true,
+              "treatBooleanAsNumber": false
+            }
+          },
+          "enableStaging": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "FreeAppInput",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
+        "dependsOn": []
+      },
+      {
+        "type": "Copy",
+        "typeProperties": {
+          "source": {
+            "type": "SqlServerSource",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00",
+            "datasetSettings": {
+              "type": "SqlServerTable",
+              "typeProperties": {
+                "schema": "CargillManagement",
+                "table": "AdhocVisibilityAuditInputReport",
+                "database": "PowerBI_LISV2"
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "9c4bba64-b9f8-46fc-9679-2d6a48cb29c1"
+              },
+              "annotations": []
+            }
+          },
+          "sink": {
+            "type": "LakehouseTableSink",
+            "tableActionOption": "OverwriteSchema",
+            "applyVOrder": false,
+            "enableTimestampNtz": false,
+            "partitionOption": "None",
+            "datasetSettings": {
+              "type": "LakehouseTable",
+              "typeProperties": {
+                "schema": "",
+                "table": "Free_Audit"
+              },
+              "schema": [],
+              "linkedService": {
+                "name": "Himalaya_LH",
+                "properties": {
+                  "type": "Lakehouse",
+                  "typeProperties": {
+                    "artifactId": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+                    "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9",
+                    "rootFolder": "Tables"
+                  },
+                  "annotations": []
+                }
+              },
+              "annotations": []
+            }
+          },
+          "translator": {
+            "type": "TabularTranslator",
+            "typeConversion": true,
+            "typeConversionSettings": {
+              "allowDataTruncation": true,
+              "treatBooleanAsNumber": false
+            }
+          },
+          "enableStaging": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "FreeAudit",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
+        "dependsOn": []
+      },
+      {
+        "type": "Copy",
+        "typeProperties": {
+          "source": {
+            "type": "SqlServerSource",
+            "sqlReaderQuery": "SELECT *\nFROM [CargillManagement].[AdhocVisibilityAppInputReport]\nWHERE COALESCE(\n          TRY_CONVERT(date, [SubmittedDate&Time], 105),\n          TRY_CONVERT(date, [SubmittedDate&Time], 103),\n          TRY_CONVERT(date, [SubmittedDate&Time], 120),\n          TRY_CONVERT(date, [SubmittedDate&Time])\n      ) >= CAST(DATEADD(DAY, -7, DATEADD(MINUTE, 330, GETUTCDATE())) AS date)\n  AND COALESCE(\n          TRY_CONVERT(date, [SubmittedDate&Time], 105),\n          TRY_CONVERT(date, [SubmittedDate&Time], 103),\n          TRY_CONVERT(date, [SubmittedDate&Time], 120),\n          TRY_CONVERT(date, [SubmittedDate&Time])\n      ) <  CAST(DATEADD(MINUTE, 330, GETUTCDATE()) AS date);",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00",
+            "datasetSettings": {
+              "type": "SqlServerTable",
+              "typeProperties": {
+                "schema": "CargillManagement",
+                "table": "AdhocVisibilityAppInputReport",
+                "database": "PowerBI_LISV2"
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "9c4bba64-b9f8-46fc-9679-2d6a48cb29c1"
+              },
+              "annotations": []
+            }
+          },
+          "sink": {
+            "type": "LakehouseTableSink",
+            "tableActionOption": "OverwriteSchema",
+            "applyVOrder": false,
+            "enableTimestampNtz": false,
+            "partitionOption": "None",
+            "datasetSettings": {
+              "type": "LakehouseTable",
+              "typeProperties": {
+                "schema": "",
+                "table": "Free_AppInput_Staging"
+              },
+              "schema": [],
+              "linkedService": {
+                "name": "Himalaya_LH",
+                "properties": {
+                  "type": "Lakehouse",
+                  "typeProperties": {
+                    "artifactId": "ee4f91e8-0f20-a30e-4afd-bc77941eb963",
+                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "rootFolder": "Tables"
+                  },
+                  "annotations": []
+                }
+              },
+              "annotations": []
+            }
+          },
+          "translator": {
+            "type": "TabularTranslator",
+            "typeConversion": true,
+            "typeConversionSettings": {
+              "allowDataTruncation": true,
+              "treatBooleanAsNumber": false
+            }
+          },
+          "enableStaging": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "FreeAppInput_Staging",
+        "dependsOn": [
+          {
+            "activity": "Wait1",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Copy",
+        "typeProperties": {
+          "source": {
+            "type": "SqlServerSource",
+            "sqlReaderQuery": "SELECT *\nFROM [CargillManagement].[AdhocVisibilityAuditInputReport]\nWHERE VisitId IN\n(\n    SELECT VisitId\n    FROM [CargillManagement].[AdhocVisibilityAppInputReport]\n    WHERE COALESCE(\n              TRY_CONVERT(date, [SubmittedDate&Time], 105),\n              TRY_CONVERT(date, [SubmittedDate&Time], 103),\n              TRY_CONVERT(date, [SubmittedDate&Time], 120),\n              TRY_CONVERT(date, [SubmittedDate&Time])\n          ) >= CAST(DATEADD(DAY, -7, DATEADD(MINUTE, 330, GETUTCDATE())) AS date)\n      AND COALESCE(\n              TRY_CONVERT(date, [SubmittedDate&Time], 105),\n              TRY_CONVERT(date, [SubmittedDate&Time], 103),\n              TRY_CONVERT(date, [SubmittedDate&Time], 120),\n              TRY_CONVERT(date, [SubmittedDate&Time])\n          ) <  CAST(DATEADD(MINUTE, 330, GETUTCDATE()) AS date)\n);",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00",
+            "datasetSettings": {
+              "type": "SqlServerTable",
+              "typeProperties": {
+                "schema": "CargillManagement",
+                "table": "AdhocVisibilityAuditInputReport",
+                "database": "PowerBI_LISV2"
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "9c4bba64-b9f8-46fc-9679-2d6a48cb29c1"
+              },
+              "annotations": []
+            }
+          },
+          "sink": {
+            "type": "LakehouseTableSink",
+            "tableActionOption": "OverwriteSchema",
+            "applyVOrder": false,
+            "enableTimestampNtz": false,
+            "partitionOption": "None",
+            "datasetSettings": {
+              "type": "LakehouseTable",
+              "typeProperties": {
+                "schema": "",
+                "table": "Free_Audit_Staging"
+              },
+              "schema": [],
+              "linkedService": {
+                "name": "Himalaya_LH",
+                "properties": {
+                  "type": "Lakehouse",
+                  "typeProperties": {
+                    "artifactId": "ee4f91e8-0f20-a30e-4afd-bc77941eb963",
+                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "rootFolder": "Tables"
+                  },
+                  "annotations": []
+                }
+              },
+              "annotations": []
+            }
+          },
+          "translator": {
+            "type": "TabularTranslator",
+            "typeConversion": true,
+            "typeConversionSettings": {
+              "allowDataTruncation": true,
+              "treatBooleanAsNumber": false
+            }
+          },
+          "enableStaging": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "FreeAudit_Staging",
+        "dependsOn": [
+          {
+            "activity": "Wait1",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "a207b01c-b33e-b86f-47ae-1460b4f9495c",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "bronze_FreeVisibility",
+        "dependsOn": [
+          {
+            "activity": "FreeAppInput_Staging",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "FreeAudit_Staging",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "dc17da6c-b944-ae84-433d-5ef6460208cc",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Silver_FreeVisibility",
+        "dependsOn": [
+          {
+            "activity": "bronze_FreeVisibility",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "d061f2ac-0fd4-b181-48eb-489b4c8e9aa9",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "gold_FreeVisibility",
+        "dependsOn": [
+          {
+            "activity": "Silver_FreeVisibility",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Copy",
+        "typeProperties": {
+          "source": {
+            "type": "SqlServerSource",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00",
+            "datasetSettings": {
+              "type": "SqlServerTable",
+              "typeProperties": {
+                "schema": "CargillManagement",
+                "table": "PaidVisibilityAppInputReport",
+                "database": "PowerBI_LISV2"
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "9c4bba64-b9f8-46fc-9679-2d6a48cb29c1"
+              },
+              "annotations": []
+            }
+          },
+          "sink": {
+            "type": "LakehouseTableSink",
+            "tableActionOption": "OverwriteSchema",
+            "applyVOrder": false,
+            "enableTimestampNtz": false,
+            "partitionOption": "None",
+            "datasetSettings": {
+              "type": "LakehouseTable",
+              "typeProperties": {
+                "schema": "",
+                "table": "Paid_AppInput"
+              },
+              "schema": [],
+              "linkedService": {
+                "name": "Himalaya_LH",
+                "properties": {
+                  "type": "Lakehouse",
+                  "typeProperties": {
+                    "artifactId": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+                    "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9",
+                    "rootFolder": "Tables"
+                  },
+                  "annotations": []
+                }
+              },
+              "annotations": []
+            }
+          },
+          "translator": {
+            "type": "TabularTranslator",
+            "typeConversion": true,
+            "typeConversionSettings": {
+              "allowDataTruncation": true,
+              "treatBooleanAsNumber": false
+            }
+          },
+          "enableStaging": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "PaidAppInput",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
+        "dependsOn": []
+      },
+      {
+        "type": "Copy",
+        "typeProperties": {
+          "source": {
+            "type": "SqlServerSource",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00",
+            "datasetSettings": {
+              "type": "SqlServerTable",
+              "typeProperties": {
+                "schema": "CargillManagement",
+                "table": "PaidVisibilityAuditInputReport",
+                "database": "PowerBI_LISV2"
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "9c4bba64-b9f8-46fc-9679-2d6a48cb29c1"
+              },
+              "annotations": []
+            }
+          },
+          "sink": {
+            "type": "LakehouseTableSink",
+            "tableActionOption": "OverwriteSchema",
+            "applyVOrder": false,
+            "enableTimestampNtz": false,
+            "partitionOption": "None",
+            "datasetSettings": {
+              "type": "LakehouseTable",
+              "typeProperties": {
+                "schema": "",
+                "table": "Paid_Audit"
+              },
+              "schema": [],
+              "linkedService": {
+                "name": "Himalaya_LH",
+                "properties": {
+                  "type": "Lakehouse",
+                  "typeProperties": {
+                    "artifactId": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+                    "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9",
+                    "rootFolder": "Tables"
+                  },
+                  "annotations": []
+                }
+              },
+              "annotations": []
+            }
+          },
+          "translator": {
+            "type": "TabularTranslator",
+            "typeConversion": true,
+            "typeConversionSettings": {
+              "allowDataTruncation": true,
+              "treatBooleanAsNumber": false
+            }
+          },
+          "enableStaging": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Paid_Audit",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
+        "dependsOn": []
+      },
+      {
+        "type": "Copy",
+        "typeProperties": {
+          "source": {
+            "type": "SqlServerSource",
+            "sqlReaderQuery": "SELECT *\nFROM [CargillManagement].[PaidVisibilityAuditInputReport]\nWHERE COALESCE(\n          TRY_CONVERT(date, [SubmittedDate&Time], 105),\n          TRY_CONVERT(date, [SubmittedDate&Time], 103),\n          TRY_CONVERT(date, [SubmittedDate&Time], 120),\n          TRY_CONVERT(date, [SubmittedDate&Time])\n      ) >= CAST(DATEADD(DAY, -7, DATEADD(MINUTE, 330, GETUTCDATE())) AS date)\n  AND COALESCE(\n          TRY_CONVERT(date, [SubmittedDate&Time], 105),\n          TRY_CONVERT(date, [SubmittedDate&Time], 103),\n          TRY_CONVERT(date, [SubmittedDate&Time], 120),\n          TRY_CONVERT(date, [SubmittedDate&Time])\n      ) <  CAST(DATEADD(MINUTE, 330, GETUTCDATE()) AS date);",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00",
+            "datasetSettings": {
+              "type": "SqlServerTable",
+              "typeProperties": {
+                "schema": "CargillManagement",
+                "table": "AdhocVisibilityAppInputReport",
+                "database": "PowerBI_LISV2"
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "9c4bba64-b9f8-46fc-9679-2d6a48cb29c1"
+              },
+              "annotations": []
+            }
+          },
+          "sink": {
+            "type": "LakehouseTableSink",
+            "tableActionOption": "OverwriteSchema",
+            "applyVOrder": false,
+            "enableTimestampNtz": false,
+            "partitionOption": "None",
+            "datasetSettings": {
+              "type": "LakehouseTable",
+              "typeProperties": {
+                "schema": "",
+                "table": "Paid_AppInput_Staging"
+              },
+              "schema": [],
+              "linkedService": {
+                "name": "Himalaya_LH",
+                "properties": {
+                  "type": "Lakehouse",
+                  "typeProperties": {
+                    "artifactId": "ee4f91e8-0f20-a30e-4afd-bc77941eb963",
+                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "rootFolder": "Tables"
+                  },
+                  "annotations": []
+                }
+              },
+              "annotations": []
+            }
+          },
+          "translator": {
+            "type": "TabularTranslator",
+            "typeConversion": true,
+            "typeConversionSettings": {
+              "allowDataTruncation": true,
+              "treatBooleanAsNumber": false
+            }
+          },
+          "enableStaging": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Paid_Audit_Staging",
+        "dependsOn": [
+          {
+            "activity": "Wait1",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Copy",
+        "typeProperties": {
+          "source": {
+            "type": "SqlServerSource",
+            "sqlReaderQuery": "SELECT *\nFROM [CargillManagement].[PaidVisibilityAppInputReport]\nWHERE COALESCE(\n          TRY_CONVERT(date, [SubmittedDate&Time], 105),\n          TRY_CONVERT(date, [SubmittedDate&Time], 103),\n          TRY_CONVERT(date, [SubmittedDate&Time], 120),\n          TRY_CONVERT(date, [SubmittedDate&Time])\n      ) >= CAST(DATEADD(DAY, -7, DATEADD(MINUTE, 330, GETUTCDATE())) AS date)\n  AND COALESCE(\n          TRY_CONVERT(date, [SubmittedDate&Time], 105),\n          TRY_CONVERT(date, [SubmittedDate&Time], 103),\n          TRY_CONVERT(date, [SubmittedDate&Time], 120),\n          TRY_CONVERT(date, [SubmittedDate&Time])\n      ) <  CAST(DATEADD(MINUTE, 330, GETUTCDATE()) AS date);",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00",
+            "datasetSettings": {
+              "type": "SqlServerTable",
+              "typeProperties": {
+                "schema": "CargillManagement",
+                "table": "AdhocVisibilityAppInputReport",
+                "database": "PowerBI_LISV2"
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "9c4bba64-b9f8-46fc-9679-2d6a48cb29c1"
+              },
+              "annotations": []
+            }
+          },
+          "sink": {
+            "type": "LakehouseTableSink",
+            "tableActionOption": "OverwriteSchema",
+            "applyVOrder": false,
+            "enableTimestampNtz": false,
+            "partitionOption": "None",
+            "datasetSettings": {
+              "type": "LakehouseTable",
+              "typeProperties": {
+                "schema": "",
+                "table": "Paid_AppInput_Staging"
+              },
+              "schema": [],
+              "linkedService": {
+                "name": "Himalaya_LH",
+                "properties": {
+                  "type": "Lakehouse",
+                  "typeProperties": {
+                    "artifactId": "ee4f91e8-0f20-a30e-4afd-bc77941eb963",
+                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "rootFolder": "Tables"
+                  },
+                  "annotations": []
+                }
+              },
+              "annotations": []
+            }
+          },
+          "translator": {
+            "type": "TabularTranslator",
+            "typeConversion": true,
+            "typeConversionSettings": {
+              "allowDataTruncation": true,
+              "treatBooleanAsNumber": false
+            }
+          },
+          "enableStaging": false
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "PaidAppInput_Staging",
+        "dependsOn": [
+          {
+            "activity": "Wait1",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "d96eacfd-fcb8-a6a2-48dd-9e2de9199a7f",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Bronze_PaidVisibility",
+        "dependsOn": [
+          {
+            "activity": "PaidAppInput_Staging",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "Paid_Audit_Staging",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "49d15164-ef75-9f92-4762-89e0dea98e48",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "silver_PaidVisibility",
+        "dependsOn": [
+          {
+            "activity": "Bronze_PaidVisibility",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "974a2723-cdbf-a402-496f-5bdb97bae5ab",
+          "workspaceId": "00000000-0000-0000-0000-000000000000"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "gold_PaidVisibility",
+        "dependsOn": [
+          {
+            "activity": "silver_PaidVisibility",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Wait",
+        "typeProperties": {
+          "waitTimeInSeconds": 1
+        },
+        "name": "Wait1",
+        "dependsOn": []
+      },
+      {
+        "type": "PBISemanticModelRefresh",
+        "typeProperties": {
+          "method": "POST",
+          "groupId": "00000000-0000-0000-0000-000000000000",
+          "datasetId": "aa764ae0-afa3-9b5a-4661-5ac77661b744",
+          "commitMode": "Transactional",
+          "waitOnCompletion": true,
+          "operationType": "SemanticModelRefresh"
+        },
+        "externalReferences": {
+          "connection": "e8871d8e-0482-4a49-a9cb-988958bd763a"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Semantic model refresh1",
+        "dependsOn": [
+          {
+            "activity": "gold_FreeVisibility",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "gold_PaidVisibility",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "Gold",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "Gold_UserAttendance",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "gold_msl",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          },
+          {
+            "activity": "gold_sos",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
