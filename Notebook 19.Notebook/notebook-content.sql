@@ -1,0 +1,113 @@
+-- Fabric notebook source
+
+-- METADATA ********************
+
+-- META {
+-- META   "kernel_info": {
+-- META     "name": "synapse_pyspark"
+-- META   },
+-- META   "dependencies": {
+-- META     "lakehouse": {
+-- META       "default_lakehouse": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+-- META       "default_lakehouse_name": "Himalaya_LH",
+-- META       "default_lakehouse_workspace_id": "c526fa68-b203-435f-af77-ee5ab1646ef9",
+-- META       "known_lakehouses": [
+-- META         {
+-- META           "id": "941eb963-bc77-4afd-a30e-0f20ee4f91e8"
+-- META         }
+-- META       ]
+-- META     }
+-- META   }
+-- META }
+
+-- CELL ********************
+
+-- MAGIC %%pyspark
+-- MAGIC # ============================================================
+-- MAGIC # BRONZE: replace FreeAppInput (by date window) and FreeAudit (by VisitId)
+-- MAGIC # ============================================================
+-- MAGIC from pyspark.sql import functions as F
+-- MAGIC from delta.tables import DeltaTable
+-- MAGIC from datetime import datetime, timedelta, timezone
+-- MAGIC 
+-- MAGIC # ---------- CONFIG ----------
+-- MAGIC app_table, app_stg     = "Free_AppInput", "Free_AppInput_Staging"
+-- MAGIC audit_table, audit_stg = "Free_Audit",    "Free_Audit_Staging"
+-- MAGIC app_date_col  = "SubmittedDate&Time"     # <-- name in FreeAppInput
+-- MAGIC visit_col     = "VisitId"
+-- MAGIC days_back     = 7
+-- MAGIC 
+-- MAGIC # ---------- Window (IST) ----------
+-- MAGIC today      = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
+-- MAGIC start_date = today - timedelta(days=days_back)
+-- MAGIC end_date   = today                                  # exclusive -> up to yesterday
+-- MAGIC print(f"Window: {start_date} to {end_date - timedelta(days=1)}")
+-- MAGIC 
+-- MAGIC fmts = ["yyyy-MM-dd HH:mm:ss.SSS", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd",
+-- MAGIC         "dd-MM-yyyy HH:mm:ss", "dd-MM-yyyy", "dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy"]
+-- MAGIC s = f"trim(cast(`{app_date_col}` as string))"
+-- MAGIC date_sql = "to_date(coalesce(" + ", ".join(
+-- MAGIC     [f"try_to_timestamp({s}, '{f}')" for f in fmts] + [f"try_to_timestamp({s})"]) + "))"
+-- MAGIC 
+-- MAGIC def align(stg_name, tgt_name):
+-- MAGIC     tgt_schema = spark.read.table(tgt_name).schema
+-- MAGIC     stg = spark.read.table(stg_name)
+-- MAGIC     missing = [f.name for f in tgt_schema if f.name not in stg.columns]
+-- MAGIC     if missing:
+-- MAGIC         raise Exception(f"{stg_name} is missing columns: {missing}")
+-- MAGIC     return stg.select([F.col(f"`{f.name}`").cast(f.dataType).alias(f.name) for f in tgt_schema])
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # 1. FreeAppInput: atomic replace of date window
+-- MAGIC # ============================================================
+-- MAGIC app = align(app_stg, app_table)
+-- MAGIC app_win = app.filter((F.expr(date_sql) >= F.lit(start_date)) & (F.expr(date_sql) < F.lit(end_date)))
+-- MAGIC app_cnt = app_win.count()
+-- MAGIC if app_cnt == 0:
+-- MAGIC     raise Exception(f"{app_stg}: no rows in window - aborting. Nothing changed.")
+-- MAGIC 
+-- MAGIC cond = f"{date_sql} >= '{start_date}' AND {date_sql} < '{end_date}'"
+-- MAGIC old_app = spark.table(app_table).filter(cond).count()
+-- MAGIC 
+-- MAGIC (app_win.write.format("delta").mode("overwrite")
+-- MAGIC     .option("replaceWhere", cond).saveAsTable(app_table))
+-- MAGIC print(f"✔ {app_table}: before={old_app}, after={app_cnt}")
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # 2. FreeAudit: delete VisitIds present in staging, then insert staging
+-- MAGIC # ============================================================
+-- MAGIC audit = align(audit_stg, audit_table)
+-- MAGIC audit_cnt = audit.count()
+-- MAGIC 
+-- MAGIC if audit_cnt > 0:
+-- MAGIC     ids = audit.select(F.col(f"`{visit_col}`").alias("vid")).distinct()
+-- MAGIC     (DeltaTable.forName(spark, audit_table).alias("t")
+-- MAGIC         .merge(ids.alias("s"), f"t.`{visit_col}` = s.vid")
+-- MAGIC         .whenMatchedDelete()
+-- MAGIC         .execute())
+-- MAGIC     audit.write.format("delta").mode("append").saveAsTable(audit_table)
+-- MAGIC     print(f"✔ {audit_table}: replaced {ids.count()} visits, inserted {audit_cnt} rows")
+-- MAGIC else:
+-- MAGIC     print(f"⚠ {audit_stg} is empty - {audit_table} not changed")
+-- MAGIC 
+-- MAGIC display(spark.sql(f"""
+-- MAGIC     SELECT {date_sql} AS visit_date, COUNT(*) AS rows FROM {app_table}
+-- MAGIC     WHERE {date_sql} >= date_sub(current_date(), 10) GROUP BY 1 ORDER BY 1 DESC
+-- MAGIC """))
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "python",
+-- META   "language_group": "synapse_pyspark"
+-- META }
+
+-- CELL ********************
+
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "sparksql",
+-- META   "language_group": "synapse_pyspark"
+-- META }

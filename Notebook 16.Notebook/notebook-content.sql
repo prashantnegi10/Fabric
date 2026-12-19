@@ -1,0 +1,151 @@
+-- Fabric notebook source
+
+-- METADATA ********************
+
+-- META {
+-- META   "kernel_info": {
+-- META     "name": "synapse_pyspark"
+-- META   },
+-- META   "dependencies": {
+-- META     "lakehouse": {
+-- META       "default_lakehouse": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+-- META       "default_lakehouse_name": "Himalaya_LH",
+-- META       "default_lakehouse_workspace_id": "c526fa68-b203-435f-af77-ee5ab1646ef9",
+-- META       "known_lakehouses": [
+-- META         {
+-- META           "id": "941eb963-bc77-4afd-a30e-0f20ee4f91e8"
+-- META         }
+-- META       ]
+-- META     }
+-- META   }
+-- META }
+
+-- CELL ********************
+
+-- MAGIC %%pyspark
+-- MAGIC # ============================================================
+-- MAGIC # SILVER: MSL raw + Store master + MSL master
+-- MAGIC # ============================================================
+-- MAGIC from pyspark.sql import functions as F
+-- MAGIC from pyspark.sql.window import Window
+-- MAGIC 
+-- MAGIC # ---------- CONFIG ----------
+-- MAGIC raw_table = "Bronze_MSL_Data"                     # bronze MSL raw (PrimaryShelfStockReportExport)
+-- MAGIC sm_table  = "bronze_storemaster"
+-- MAGIC mm_table  = "bronze_MslMaster"
+-- MAGIC 
+-- MAGIC RAW = dict(id="PrimaryShelfStockReportExportId", visit="VisitID",
+-- MAGIC            submitted="SubmittedDate&Time", sync="SyncDate&Time",      # <-- may be 'SubmittedDate&Time'
+-- MAGIC            year="Year", month="Month", user="Username", store="LISStoreCode",
+-- MAGIC            client="ClientStoreCode", store_name="StoreName",
+-- MAGIC            chain_code="ChainCode", chain_name="ChainName", maq="MAQ",
+-- MAGIC            product="ProductCode", product_name="ProductName",
+-- MAGIC            status="ProductStatus", qty="Quantity")
+-- MAGIC SM = dict(year="Year", month="Month", store="LIS Store Code", region="Region",
+-- MAGIC           format="Format", status="Store Status")
+-- MAGIC MM = dict(year="Year", month="Month", region="Region", format="Format",
+-- MAGIC           product="Product Code", msl="Msl Status")
+-- MAGIC 
+-- MAGIC def c(x):      return F.col(f"`{x}`")
+-- MAGIC def t(x):      return F.trim(c(x).cast("string"))
+-- MAGIC def to_int(x): return F.expr(f"try_cast(trim(cast(`{x}` as string)) as int)")
+-- MAGIC def to_dec(x): return F.expr(f"try_cast(trim(cast(`{x}` as string)) as decimal(18,4))")
+-- MAGIC 
+-- MAGIC fmts = ["yyyy-MM-dd HH:mm:ss.SSS", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd",
+-- MAGIC         "dd-MM-yyyy HH:mm:ss", "dd-MM-yyyy", "dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy"]
+-- MAGIC def to_ts(x):
+-- MAGIC     s = f"trim(cast(`{x}` as string))"
+-- MAGIC     return F.expr("coalesce(" + ", ".join(
+-- MAGIC         [f"try_to_timestamp({s}, '{f}')" for f in fmts] + [f"try_to_timestamp({s})"]) + ")")
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # 1. slv_msl : cleaned raw rows
+-- MAGIC # ============================================================
+-- MAGIC raw = (spark.read.table(raw_table)
+-- MAGIC        .filter(c(RAW["store"]).isNotNull())
+-- MAGIC        .select(
+-- MAGIC            c(RAW["id"]).cast("bigint").alias("Id"),
+-- MAGIC            t(RAW["visit"]).alias("VisitID"),
+-- MAGIC            F.to_date(to_ts(RAW["submitted"])).alias("VisitDate"),
+-- MAGIC            to_ts(RAW["submitted"]).alias("SubmittedTs"),
+-- MAGIC            to_ts(RAW["sync"]).alias("SyncTs"),
+-- MAGIC            to_int(RAW["year"]).alias("Year"),
+-- MAGIC            to_int(RAW["month"]).alias("Month"),
+-- MAGIC            t(RAW["user"]).alias("Username"),
+-- MAGIC            t(RAW["store"]).alias("LISStoreCode"),
+-- MAGIC            t(RAW["client"]).alias("ClientStoreCode"),
+-- MAGIC            t(RAW["store_name"]).alias("StoreName"),
+-- MAGIC            t(RAW["chain_code"]).alias("ChainCode"),
+-- MAGIC            t(RAW["chain_name"]).alias("ChainName"),
+-- MAGIC            to_dec(RAW["maq"]).alias("MAQ"),
+-- MAGIC            t(RAW["product"]).alias("ProductCode"),
+-- MAGIC            c(RAW["product_name"]).cast("string").alias("ProductName"),
+-- MAGIC            t(RAW["status"]).alias("ProductStatus"),
+-- MAGIC            to_dec(RAW["qty"]).alias("Quantity"))
+-- MAGIC        .dropDuplicates()
+-- MAGIC        .withColumn("silver_load_ts", F.current_timestamp()))
+-- MAGIC 
+-- MAGIC raw.write.format("delta").mode("overwrite").option("overwriteSchema", "true").saveAsTable("slv_msl")
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # 2. slv_msl_store_master : 1 row per Year+Month+Store (Active first)
+-- MAGIC # ============================================================
+-- MAGIC sm = (spark.read.table(sm_table)
+-- MAGIC       .filter(c(SM["store"]).isNotNull())
+-- MAGIC       .select(to_int(SM["year"]).alias("Year"),
+-- MAGIC               to_int(SM["month"]).alias("Month"),
+-- MAGIC               t(SM["store"]).alias("LISStoreCode"),
+-- MAGIC               t(SM["region"]).alias("Region"),
+-- MAGIC               t(SM["format"]).alias("Format"),
+-- MAGIC               F.upper(t(SM["status"])).alias("_status")))
+-- MAGIC 
+-- MAGIC w_sm = Window.partitionBy("Year", "Month", F.upper("LISStoreCode")).orderBy(
+-- MAGIC     F.when(F.col("_status") == "ACTIVE", 0).otherwise(1), "Region", "Format")
+-- MAGIC 
+-- MAGIC sm = sm.withColumn("RN", F.row_number().over(w_sm)).filter("RN = 1").drop("RN", "_status")
+-- MAGIC sm.write.format("delta").mode("overwrite").option("overwriteSchema", "true") \
+-- MAGIC   .saveAsTable("slv_msl_store_master")
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # 3. slv_msl_product_master : 1 row per Year+Month+Region+Format+Product (YES first)
+-- MAGIC #    Chain Code intentionally not used
+-- MAGIC # ============================================================
+-- MAGIC mm = (spark.read.table(mm_table)
+-- MAGIC       .filter(c(MM["product"]).isNotNull())
+-- MAGIC       .select(to_int(MM["year"]).alias("Year"),
+-- MAGIC               to_int(MM["month"]).alias("Month"),
+-- MAGIC               t(MM["region"]).alias("Region"),
+-- MAGIC               t(MM["format"]).alias("Format"),
+-- MAGIC               t(MM["product"]).alias("ProductCode"),
+-- MAGIC               t(MM["msl"]).alias("MSLStatus")))
+-- MAGIC 
+-- MAGIC w_mm = Window.partitionBy("Year", "Month", F.upper("Region"), F.upper("Format"),
+-- MAGIC                           F.upper("ProductCode")) \
+-- MAGIC              .orderBy(F.when(F.upper("MSLStatus") == "YES", 0).otherwise(1))
+-- MAGIC 
+-- MAGIC mm = mm.withColumn("RN", F.row_number().over(w_mm)).filter("RN = 1").drop("RN")
+-- MAGIC mm.write.format("delta").mode("overwrite").option("overwriteSchema", "true") \
+-- MAGIC   .saveAsTable("slv_msl_product_master")
+-- MAGIC 
+-- MAGIC print(f"slv_msl: {spark.table('slv_msl').count()} | "
+-- MAGIC       f"slv_msl_store_master: {spark.table('slv_msl_store_master').count()} | "
+-- MAGIC       f"slv_msl_product_master: {spark.table('slv_msl_product_master').count()}")
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "python",
+-- META   "language_group": "synapse_pyspark"
+-- META }
+
+-- CELL ********************
+
+-- Type a Spark SQL query to get started.
+
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "sparksql",
+-- META   "language_group": "synapse_pyspark"
+-- META }

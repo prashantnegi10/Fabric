@@ -1,0 +1,136 @@
+-- Fabric notebook source
+
+-- METADATA ********************
+
+-- META {
+-- META   "kernel_info": {
+-- META     "name": "synapse_pyspark"
+-- META   },
+-- META   "dependencies": {
+-- META     "lakehouse": {
+-- META       "default_lakehouse": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+-- META       "default_lakehouse_name": "Himalaya_LH",
+-- META       "default_lakehouse_workspace_id": "c526fa68-b203-435f-af77-ee5ab1646ef9",
+-- META       "known_lakehouses": [
+-- META         {
+-- META           "id": "941eb963-bc77-4afd-a30e-0f20ee4f91e8"
+-- META         }
+-- META       ]
+-- META     }
+-- META   }
+-- META }
+
+-- CELL ********************
+
+-- MAGIC %%pyspark
+-- MAGIC # ============================================================
+-- MAGIC # SILVER: Himalaya_CPD_GT_Freevisibility -> silver_freevisibility
+-- MAGIC # ============================================================
+-- MAGIC from pyspark.sql import functions as F
+-- MAGIC from pyspark.sql.window import Window
+-- MAGIC 
+-- MAGIC # ---------- CONFIG ----------
+-- MAGIC app_table    = "Free_AppInput"
+-- MAGIC audit_table  = "Free_Audit"
+-- MAGIC silver_table = "silver_freevisibility"
+-- MAGIC app_date_col = "SubmittedDate&Time"
+-- MAGIC 
+-- MAGIC # Audit question -> output column (Delta-safe names)
+-- MAGIC QUESTIONS = {
+-- MAGIC     "Is Secondary visibility available": "Is_Secondary_Visibility_Available",
+-- MAGIC     "Asset/POSM available":              "Asset_POSM_Available",
+-- MAGIC     "Select reason.":                    "Select_Reason",
+-- MAGIC     "Is Stock available":                "Is_Stock_Available",
+-- MAGIC }
+-- MAGIC 
+-- MAGIC def c(x): return F.col(f"`{x}`")
+-- MAGIC def s(x): return c(x).cast("string")
+-- MAGIC 
+-- MAGIC fmts = ["dd-MM-yyyy HH:mm:ss", "dd-MM-yyyy", "dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy",
+-- MAGIC         "yyyy-MM-dd HH:mm:ss.SSS", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd"]
+-- MAGIC def to_ts(x):
+-- MAGIC     t = f"trim(cast(`{x}` as string))"
+-- MAGIC     return F.expr("coalesce(" + ", ".join(
+-- MAGIC         [f"try_to_timestamp({t}, '{f}')" for f in fmts] + [f"try_to_timestamp({t})"]) + ")")
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 1 + 2: Audit -> one row per VisitId (pivot)
+-- MAGIC # ============================================================
+-- MAGIC audit = (spark.read.table(audit_table)
+-- MAGIC          .filter(c("PortalQuestions").isNotNull())
+-- MAGIC          .select(s("VisitId").alias("VisitId"),
+-- MAGIC                  F.upper(F.trim(s("PortalQuestions"))).alias("_q"),
+-- MAGIC                  s("PortalResponse").alias("_r")))
+-- MAGIC 
+-- MAGIC pvt = audit.groupBy("VisitId").agg(*[
+-- MAGIC     F.max(F.when(F.col("_q") == q.upper(), F.col("_r"))).alias(col)
+-- MAGIC     for q, col in QUESTIONS.items()])
+-- MAGIC pvt = pvt.withColumnRenamed("VisitId", "VisitID_Audit")
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 3: App data - remove test / sup
+-- MAGIC # ============================================================
+-- MAGIC low = lambda x: F.lower(F.coalesce(s(x), F.lit("")))
+-- MAGIC 
+-- MAGIC app = (spark.read.table(app_table)
+-- MAGIC        .filter(~low("UserName").like("%sup%") &
+-- MAGIC                ~low("UserName").like("%test%") &
+-- MAGIC                ~low("LisStoreCode").like("%test%"))
+-- MAGIC        .select(s("VisitId").alias("VisitId"),
+-- MAGIC                to_ts(app_date_col).alias("VisitDateTime"),
+-- MAGIC                s("UserName").alias("UserName"),
+-- MAGIC                s("ClientStoreCode").alias("ClientStoreCode"),
+-- MAGIC                s("LisStoreCode").alias("LisStoreCode"),
+-- MAGIC                c("VisibilityCount").alias("VisibilityCount"),
+-- MAGIC                s("IsAvailable").alias("IsAvailable"),
+-- MAGIC                s("NonAvailabilityReason").alias("NonAvailabilityReason"),
+-- MAGIC                s("AuditStatus").alias("AuditStatus"),
+-- MAGIC                s("VisibilityType").alias("VisibilityType"),
+-- MAGIC                s("VisibilityBrand").alias("VisibilityBrand"),
+-- MAGIC                s("Image1Link").alias("Image1Link"),
+-- MAGIC                s("AppQuestions").alias("AppQuestions"),
+-- MAGIC                s("AppResponse").alias("AppResponse")))
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 4: Dedupe - image rows first, then latest VisitId
+-- MAGIC # ============================================================
+-- MAGIC no_img = F.when(F.trim(F.coalesce("Image1Link", F.lit(""))) == "", 1).otherwise(0)
+-- MAGIC w = Window.partitionBy("VisitDateTime", "LisStoreCode", "VisibilityType", "VisibilityBrand") \
+-- MAGIC           .orderBy(no_img, F.col("VisitId").cast("long").desc_nulls_last(), F.col("VisitId").desc())
+-- MAGIC 
+-- MAGIC app = app.withColumn("RN", F.row_number().over(w)).filter("RN = 1").drop("RN")
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 5: App LEFT JOIN Audit pivot
+-- MAGIC # ============================================================
+-- MAGIC silver = (app.join(pvt, app.VisitId == pvt.VisitID_Audit, "left")
+-- MAGIC              .select("VisitId", "VisitID_Audit", "VisitDateTime", "UserName",
+-- MAGIC                      "ClientStoreCode", "LisStoreCode", "VisibilityCount", "IsAvailable",
+-- MAGIC                      "NonAvailabilityReason", "AuditStatus", "VisibilityType",
+-- MAGIC                      "VisibilityBrand", "Image1Link", "AppQuestions", "AppResponse",
+-- MAGIC                      *QUESTIONS.values())
+-- MAGIC              .withColumn("silver_load_ts", F.current_timestamp()))
+-- MAGIC 
+-- MAGIC (silver.write.format("delta").mode("overwrite")
+-- MAGIC        .option("overwriteSchema", "true").saveAsTable(silver_table))
+-- MAGIC 
+-- MAGIC print(f"Silver rows: {spark.table(silver_table).count()} | "
+-- MAGIC       f"with audit: {spark.table(silver_table).filter('VisitID_Audit IS NOT NULL').count()}")
+-- MAGIC display(spark.table(silver_table).limit(20))
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "python",
+-- META   "language_group": "synapse_pyspark"
+-- META }
+
+-- CELL ********************
+
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "sparksql",
+-- META   "language_group": "synapse_pyspark"
+-- META }

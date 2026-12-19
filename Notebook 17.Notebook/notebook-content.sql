@@ -1,0 +1,142 @@
+-- Fabric notebook source
+
+-- METADATA ********************
+
+-- META {
+-- META   "kernel_info": {
+-- META     "name": "synapse_pyspark"
+-- META   },
+-- META   "dependencies": {
+-- META     "lakehouse": {
+-- META       "default_lakehouse": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+-- META       "default_lakehouse_name": "Himalaya_LH",
+-- META       "default_lakehouse_workspace_id": "c526fa68-b203-435f-af77-ee5ab1646ef9",
+-- META       "known_lakehouses": [
+-- META         {
+-- META           "id": "941eb963-bc77-4afd-a30e-0f20ee4f91e8"
+-- META         }
+-- META       ]
+-- META     }
+-- META   }
+-- META }
+
+-- CELL ********************
+
+-- MAGIC %%pyspark
+-- MAGIC # ============================================================
+-- MAGIC # GOLD: Himalaya_CPD_GT_MSL_Final_VW -> gold_msl
+-- MAGIC # ============================================================
+-- MAGIC from pyspark.sql import functions as F
+-- MAGIC from pyspark.sql.window import Window
+-- MAGIC 
+-- MAGIC # ---------- CONFIG ----------
+-- MAGIC um_table   = "bronze_usermaster"
+-- MAGIC gold_table = "gold_msl"
+-- MAGIC UM = dict(user="Emp User ID", name="Employee Name", year="Year", month="Month")
+-- MAGIC 
+-- MAGIC def c(x):      return F.col(f"`{x}`")
+-- MAGIC def k(col):    return F.upper(F.trim(F.coalesce(F.col(col).cast("string"), F.lit(""))))
+-- MAGIC def to_int(x): return F.expr(f"try_cast(trim(cast(`{x}` as string)) as int)")
+-- MAGIC 
+-- MAGIC raw = spark.read.table("slv_msl")
+-- MAGIC sm  = spark.read.table("slv_msl_store_master")
+-- MAGIC mm  = spark.read.table("slv_msl_product_master")
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 2: VisitBase (one row per Visit + Date + Year + Month + Store)
+-- MAGIC # ============================================================
+-- MAGIC visit = (raw.filter(F.col("VisitID").isNotNull() & F.col("LISStoreCode").isNotNull())
+-- MAGIC          .groupBy("VisitID", "VisitDate", "Year", "Month", "LISStoreCode")
+-- MAGIC          .agg(F.max("Username").alias("Username"),
+-- MAGIC               F.max("ClientStoreCode").alias("ClientStoreCode"),
+-- MAGIC               F.max("StoreName").alias("StoreName"),
+-- MAGIC               F.max("ChainCode").alias("ChainCode"),
+-- MAGIC               F.max("ChainName").alias("ChainName"),
+-- MAGIC               F.max("MAQ").alias("MAQ")))
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 3a: Store master (INNER) -> Region, Format
+-- MAGIC # ============================================================
+-- MAGIC s = sm.select(F.col("Year").alias("_y"), F.col("Month").alias("_m"),
+-- MAGIC               k("LISStoreCode").alias("_s"), "Region", "Format")
+-- MAGIC 
+-- MAGIC v = (visit.join(s, (F.col("Year") == F.col("_y")) & (F.col("Month") == F.col("_m")) &
+-- MAGIC                    (k("LISStoreCode") == F.col("_s")), "inner")
+-- MAGIC           .drop("_y", "_m", "_s"))
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 3b: User master EXISTS (Year + Month + User, Employee Name not null)
+-- MAGIC # ============================================================
+-- MAGIC um = (spark.read.table(um_table)
+-- MAGIC       .filter(c(UM["name"]).isNotNull())
+-- MAGIC       .select(k(UM["user"]).alias("_u"),
+-- MAGIC               to_int(UM["year"]).alias("Year"),
+-- MAGIC               to_int(UM["month"]).alias("Month"))
+-- MAGIC       .distinct())
+-- MAGIC 
+-- MAGIC v = v.withColumn("_u", k("Username")).join(um, ["_u", "Year", "Month"], "left_semi").drop("_u")
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 5: Every visit x all MSL products (Year + Month + Region + Format)
+-- MAGIC # ============================================================
+-- MAGIC m = mm.select(F.col("Year").alias("_y"), F.col("Month").alias("_m"),
+-- MAGIC               k("Region").alias("_r"), k("Format").alias("_f"),
+-- MAGIC               "ProductCode", "MSLStatus")
+-- MAGIC 
+-- MAGIC vm = (v.join(m, (F.col("Year") == F.col("_y")) & (F.col("Month") == F.col("_m")) &
+-- MAGIC                 (k("Region") == F.col("_r")) & (k("Format") == F.col("_f")), "inner")
+-- MAGIC        .drop("_y", "_m", "_r", "_f"))
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 6: Latest raw qty + status per Year + Month + Store + Product
+-- MAGIC # ============================================================
+-- MAGIC w = Window.partitionBy("Year", "Month", k("LISStoreCode"), k("ProductCode")).orderBy(
+-- MAGIC         F.col("SubmittedTs").desc_nulls_last(),
+-- MAGIC         F.col("SyncTs").desc_nulls_last(),
+-- MAGIC         F.col("Id").desc_nulls_last())
+-- MAGIC 
+-- MAGIC q = (raw.filter(F.col("LISStoreCode").isNotNull() & F.col("ProductCode").isNotNull())
+-- MAGIC         .withColumn("RN", F.row_number().over(w)).filter("RN = 1")
+-- MAGIC         .select(F.col("Year").alias("_y"), F.col("Month").alias("_m"),
+-- MAGIC                 k("LISStoreCode").alias("_s"), k("ProductCode").alias("_p"),
+-- MAGIC                 "ProductName", "ProductStatus", "Quantity"))
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 7: LEFT JOIN quantity
+-- MAGIC # ============================================================
+-- MAGIC final = (vm.join(q, (F.col("Year") == F.col("_y")) & (F.col("Month") == F.col("_m")) &
+-- MAGIC                     (k("LISStoreCode") == F.col("_s")) & (k("ProductCode") == F.col("_p")), "left")
+-- MAGIC            .drop("_y", "_m", "_s", "_p"))
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # FINAL: ProductStatus not null + DISTINCT + keys
+-- MAGIC # ============================================================
+-- MAGIC ym = F.concat_ws("_", F.col("Year").cast("string"), F.lpad(F.col("Month").cast("string"), 2, "0"))
+-- MAGIC 
+-- MAGIC gold = (final.filter(F.col("ProductStatus").isNotNull())
+-- MAGIC         .select("VisitID", "VisitDate", "Region", "Format", "Username",
+-- MAGIC                 "ClientStoreCode", "LISStoreCode", "StoreName", "MAQ",
+-- MAGIC                 "ProductCode", "MSLStatus", "ProductStatus", "Quantity",
+-- MAGIC                 F.concat_ws("_", ym, "LISStoreCode").alias("YearMonthStoreKey"),
+-- MAGIC                 F.concat_ws("_", ym, "Username").alias("YearMonthUserKey"),
+-- MAGIC                 F.concat_ws("_", ym, "ProductCode").alias("YearMonthProductKey"))
+-- MAGIC         .distinct()
+-- MAGIC         .withColumn("gold_load_ts", F.current_timestamp()))
+-- MAGIC 
+-- MAGIC (gold.write.format("delta").mode("overwrite")
+-- MAGIC      .option("overwriteSchema", "true").saveAsTable(gold_table))
+-- MAGIC 
+-- MAGIC # ---------- Row counts at each step ----------
+-- MAGIC print(f"Visits: {visit.count()} | after store master: {v.count()} | "
+-- MAGIC       f"visit x MSL: {vm.count()} | gold: {spark.table(gold_table).count()}")
+-- MAGIC display(spark.sql(f"""
+-- MAGIC     SELECT MSLStatus, ProductStatus, COUNT(*) AS rows
+-- MAGIC     FROM {gold_table} GROUP BY 1, 2 ORDER BY 1, 3 DESC
+-- MAGIC """))
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "python",
+-- META   "language_group": "synapse_pyspark"
+-- META }
