@@ -1,0 +1,169 @@
+-- Fabric notebook source
+
+-- METADATA ********************
+
+-- META {
+-- META   "kernel_info": {
+-- META     "name": "synapse_pyspark"
+-- META   },
+-- META   "dependencies": {
+-- META     "lakehouse": {
+-- META       "default_lakehouse": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+-- META       "default_lakehouse_name": "Himalaya_LH",
+-- META       "default_lakehouse_workspace_id": "c526fa68-b203-435f-af77-ee5ab1646ef9",
+-- META       "known_lakehouses": [
+-- META         {
+-- META           "id": "941eb963-bc77-4afd-a30e-0f20ee4f91e8"
+-- META         }
+-- META       ]
+-- META     }
+-- META   }
+-- META }
+
+-- CELL ********************
+
+-- MAGIC %%pyspark
+-- MAGIC # ============================================================
+-- MAGIC # GOLD: PJP + Attendance -> Planned/Unplanned, Covered, Merchandised
+-- MAGIC # + MonthYearStoreKey, MonthYearUserKey
+-- MAGIC # ============================================================
+-- MAGIC from pyspark.sql import functions as F
+-- MAGIC from pyspark.sql.window import Window
+-- MAGIC 
+-- MAGIC # ---------- CONFIG ----------
+-- MAGIC att_table   = "slv_storeattendance"
+-- MAGIC pjp_table   = "pjp"                        # <-- HimalayaCPDGTPJP in lakehouse
+-- MAGIC sm_table    = "StoreAttendance"            # <-- source of store attributes
+-- MAGIC gold_table  = "gold_coverage"
+-- MAGIC 
+-- MAGIC P  = dict(user="Emp User ID", name="Employee Name", store="StoreCode",
+-- MAGIC           store_name="StoreName", visit="Visit Date")            # <-- PJP column names
+-- MAGIC SM = dict(code="LISStoreCode", month="Month", year="Year")        # <-- store keys
+-- MAGIC SM_ATTRS = ["Region", "State", "City", "ChainCode", "ClientStoreCode",
+-- MAGIC             "SupervisorCode", "ASMCode", "SOCode"]                # <-- store columns
+-- MAGIC 
+-- MAGIC def c(x): return F.col(f"`{x}`")
+-- MAGIC 
+-- MAGIC def parse_date(col):
+-- MAGIC     s = f"trim(cast(`{col}` as string))"
+-- MAGIC     fmts = ["dd-MM-yyyy HH:mm:ss", "dd-MM-yyyy", "dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy",
+-- MAGIC             "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd"]
+-- MAGIC     parts = [f"try_to_timestamp({s}, '{f}')" for f in fmts] + [f"try_to_timestamp({s})"]
+-- MAGIC     return F.to_date(F.expr(f"coalesce({', '.join(parts)})"))
+-- MAGIC 
+-- MAGIC def not_test(col):
+-- MAGIC     u = F.lower(F.col(col))
+-- MAGIC     return u.isNotNull() & ~u.like("%test%") & ~u.like("%sup%")
+-- MAGIC 
+-- MAGIC # ---------- 1. PJP ----------
+-- MAGIC pjp_all = spark.read.table(pjp_table).select(
+-- MAGIC     F.trim(c(P["user"])).alias("EmpUserID"),
+-- MAGIC     c(P["name"]).alias("EmployeeName"),
+-- MAGIC     F.trim(c(P["store"])).alias("StoreCode"),
+-- MAGIC     c(P["store_name"]).alias("StoreName"),
+-- MAGIC     parse_date(P["visit"]).alias("VisitDate"))
+-- MAGIC 
+-- MAGIC pjp_months = (pjp_all.filter(F.col("VisitDate").isNotNull())
+-- MAGIC               .select(F.year("VisitDate").alias("VisitYear"),
+-- MAGIC                       F.month("VisitDate").alias("VisitMonth")).distinct())
+-- MAGIC 
+-- MAGIC pjp = pjp_all.filter(not_test("EmpUserID"))
+-- MAGIC 
+-- MAGIC # ---------- 2. Attendance (silver, already cleaned) ----------
+-- MAGIC att = spark.read.table(att_table).select(
+-- MAGIC     F.col("UserName").alias("EmpUserID"), F.col("FullName").alias("EmployeeName"),
+-- MAGIC     F.col("LISStoreCode").alias("StoreCode"), "StoreName", "VisitDate",
+-- MAGIC     "StartTime", "EndTime", "NoOfWorkingHrs", "Duration_Minutes",
+-- MAGIC     "NoPermissionReason", "PJPStatus")
+-- MAGIC 
+-- MAGIC # ---------- 3. Planned = PJP LEFT JOIN attendance ----------
+-- MAGIC a, b = pjp.alias("a"), att.alias("b")
+-- MAGIC planned = (a.join(b, (F.col("a.StoreCode") == F.col("b.StoreCode")) &
+-- MAGIC                      (F.col("a.EmpUserID") == F.col("b.EmpUserID")) &
+-- MAGIC                      (F.col("a.VisitDate") == F.col("b.VisitDate")), "left")
+-- MAGIC            .select("a.EmpUserID", "a.EmployeeName", "a.StoreCode", "a.StoreName", "a.VisitDate",
+-- MAGIC                    "b.StartTime", "b.EndTime", "b.NoOfWorkingHrs", "b.Duration_Minutes",
+-- MAGIC                    "b.NoPermissionReason",
+-- MAGIC                    F.lit("Planned").alias("PJPType"), F.lit(1).alias("Priority")))
+-- MAGIC 
+-- MAGIC # ---------- 4. Unplanned = attendance only, in PJP months ----------
+-- MAGIC unplanned = (att.filter(F.lower("PJPStatus") == "unplanned")
+-- MAGIC              .join(pjp_months,
+-- MAGIC                    (F.year("VisitDate") == F.col("VisitYear")) &
+-- MAGIC                    (F.month("VisitDate") == F.col("VisitMonth")), "left_semi")
+-- MAGIC              .select("EmpUserID", "EmployeeName", "StoreCode", "StoreName", "VisitDate",
+-- MAGIC                      "StartTime", "EndTime", "NoOfWorkingHrs", "Duration_Minutes",
+-- MAGIC                      "NoPermissionReason",
+-- MAGIC                      F.lit("UnPlanned").alias("PJPType"), F.lit(2).alias("Priority")))
+-- MAGIC 
+-- MAGIC # ---------- 5. Combine + dedupe (Planned wins, latest check-in) ----------
+-- MAGIC w = Window.partitionBy("EmpUserID", "StoreCode", "VisitDate") \
+-- MAGIC           .orderBy(F.col("Priority").asc(), F.col("StartTime").desc_nulls_last())
+-- MAGIC 
+-- MAGIC final = (planned.unionByName(unplanned)
+-- MAGIC          .withColumn("rn", F.row_number().over(w))
+-- MAGIC          .filter("rn = 1").drop("rn", "Priority"))
+-- MAGIC 
+-- MAGIC # ---------- 6. Covered & Merchandised ----------
+-- MAGIC final = (final
+-- MAGIC     .withColumn("Covered",
+-- MAGIC         F.when(F.col("StartTime").isNull(), "N")
+-- MAGIC          .when(F.col("Duration_Minutes") >= 0, "Y").otherwise("N"))
+-- MAGIC     .withColumn("Merchandised",
+-- MAGIC         F.when(F.col("StartTime").isNull(), "N")
+-- MAGIC          .when(F.col("Duration_Minutes") > 0, "Y").otherwise("N")))
+-- MAGIC 
+-- MAGIC # ---------- 7. Store attributes ----------
+-- MAGIC sm = (spark.read.table(sm_table)
+-- MAGIC       .select(F.trim(c(SM["code"])).alias("_sm_code"),
+-- MAGIC               c(SM["month"]).cast("int").alias("_sm_month"),
+-- MAGIC               c(SM["year"]).cast("int").alias("_sm_year"),
+-- MAGIC               *[c(x).alias(x.replace(" ", "")) for x in SM_ATTRS])
+-- MAGIC       .dropDuplicates(["_sm_code", "_sm_month", "_sm_year"]))
+-- MAGIC 
+-- MAGIC gold = (final.join(sm,
+-- MAGIC           (F.col("StoreCode") == F.col("_sm_code")) &
+-- MAGIC           (F.month("VisitDate") == F.col("_sm_month")) &
+-- MAGIC           (F.year("VisitDate") == F.col("_sm_year")), "left")
+-- MAGIC         .drop("_sm_code", "_sm_month", "_sm_year"))
+-- MAGIC 
+-- MAGIC # ---------- 8. ISNULL -> '' + KEYS ----------
+-- MAGIC gold = gold.fillna("", subset=["EmpUserID", "EmployeeName", "StoreCode", "StoreName",
+-- MAGIC                                "NoPermissionReason", "PJPType"])
+-- MAGIC 
+-- MAGIC # YYYY_MM from VisitDate  ->  '2026_07'
+-- MAGIC ym = F.concat_ws("_",
+-- MAGIC                  F.year("VisitDate").cast("string"),
+-- MAGIC                  F.lpad(F.month("VisitDate").cast("string"), 2, "0"))
+-- MAGIC 
+-- MAGIC gold = (gold
+-- MAGIC         .withColumn("MonthYearStoreKey", F.concat_ws("_", ym, F.trim(F.col("StoreCode"))))   # 2026_07_STORECODE
+-- MAGIC         .withColumn("MonthYearUserKey",  F.concat_ws("_", ym, F.trim(F.col("EmpUserID")))))  # 2026_07_userid
+-- MAGIC 
+-- MAGIC gold = gold.select("EmpUserID", "EmployeeName", "StoreCode", "StoreName", "VisitDate",
+-- MAGIC                    "StartTime", "EndTime", "NoOfWorkingHrs", "Covered", "Merchandised",
+-- MAGIC                    "NoPermissionReason", "PJPType",
+-- MAGIC                    *[x.replace(" ", "") for x in SM_ATTRS],
+-- MAGIC                    "MonthYearStoreKey", "MonthYearUserKey") \
+-- MAGIC            .withColumn("gold_load_ts", F.current_timestamp())
+-- MAGIC 
+-- MAGIC # ---------- 9. Write gold ----------
+-- MAGIC (gold.write.format("delta").mode("overwrite")
+-- MAGIC      .option("overwriteSchema", "true").saveAsTable(gold_table))
+-- MAGIC 
+-- MAGIC display(spark.sql(f"""
+-- MAGIC     SELECT PJPType, Covered, Merchandised, COUNT(*) AS rows
+-- MAGIC     FROM {gold_table} GROUP BY 1,2,3 ORDER BY 1,2,3
+-- MAGIC """))
+-- MAGIC 
+-- MAGIC display(spark.sql(f"""
+-- MAGIC     SELECT VisitDate, StoreCode, EmpUserID, MonthYearStoreKey, MonthYearUserKey
+-- MAGIC     FROM {gold_table} LIMIT 10
+-- MAGIC """))
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "python",
+-- META   "language_group": "synapse_pyspark"
+-- META }

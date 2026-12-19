@@ -1,0 +1,81 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "Copy",
+        "typeProperties": {
+          "source": {
+            "type": "SqlServerSource",
+            "sqlReaderQuery": "   SELECT [ISPAttendanceMasterExportId], [Month], [Year], [Region], [State], [City], [RSMCode], [BranchCode], [ASMCode], [SOCode], [SupervisorCode], [ISPCode], [EmployeeId], [UserName], [FullName], [Designation], [Date], [VisitDate], CONVERT(varchar(8), [In-Time], 108) AS [In-Time], CONVERT(varchar(8), [Out-Time], 108) AS [Out-Time], [Status], [LeaveComment], [AutoCheckOutStatus], [NoStoreCheck-InReason], [ApprovalStatus], [ApprovalDate], [ApprovedBy], [Rejectedreason], [Check-InPhotoLink], [Check-OutPhotoLink], [Longitude], [Latitude], [OutLatitude], [OutLongitude], [CoveredStatus], [MerchandisingStatus], [EmployeeStatus], [PositionCode], [PositionCodeStatus], [LeaveType], [OutAddress]\n   FROM CargillManagement.ISPAttendanceMasterExport\n   WHERE [Year]  = @{formatDateTime(convertFromUtc(utcNow(),'India Standard Time'),'yyyy')}\n     AND [Month] = @{formatDateTime(convertFromUtc(utcNow(),'India Standard Time'),'MM')}",
+            "partitionOption": "None",
+            "queryTimeout": "02:00:00",
+            "datasetSettings": {
+              "type": "SqlServerTable",
+              "typeProperties": {
+                "schema": "CargillManagement",
+                "table": "ISPAttendanceMasterExport",
+                "database": "PowerBI_LISV2"
+              },
+              "schema": [],
+              "externalReferences": {
+                "connection": "e2c29804-27d5-422b-9ca1-c6899def616d"
+              },
+              "annotations": []
+            }
+          },
+          "sink": {
+            "type": "DataWarehouseSink",
+            "tableOption": "autoCreate",
+            "preCopyScript": {
+              "value": "   DELETE FROM bronze.userattendance\n   WHERE [Year]  = @{formatDateTime(convertFromUtc(utcNow(),'India Standard Time'),'yyyy')}\n     AND [Month] = @{formatDateTime(convertFromUtc(utcNow(),'India Standard Time'),'MM')}",
+              "type": "Expression"
+            },
+            "allowCopyCommand": true,
+            "copyCommandSettings": {},
+            "writeBehavior": "Insert",
+            "disableMetricsCollection": false,
+            "datasetSettings": {
+              "type": "DataWarehouseTable",
+              "typeProperties": {
+                "schema": "bronze",
+                "table": "userattendance"
+              },
+              "schema": [],
+              "linkedService": {
+                "name": "Himalaya_WH",
+                "properties": {
+                  "type": "DataWarehouse",
+                  "typeProperties": {
+                    "artifactId": "30c5f0c2-32da-b23c-4aa9-21ce1e78080e",
+                    "endpoint": "zmyi5oi75bau7d6h5fgl5uvuvu-nd5cnridwjpuhl3x5znlczdo7e.datawarehouse.fabric.microsoft.com",
+                    "workspaceId": "00000000-0000-0000-0000-000000000000"
+                  },
+                  "annotations": []
+                }
+              },
+              "annotations": []
+            }
+          },
+          "translator": {
+            "type": "TabularTranslator",
+            "typeConversion": true,
+            "typeConversionSettings": {
+              "allowDataTruncation": true,
+              "treatBooleanAsNumber": false
+            }
+          },
+          "enableStaging": true
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "UserAttendance",
+        "dependsOn": []
+      }
+    ]
+  }
+}

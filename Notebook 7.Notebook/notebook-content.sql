@@ -1,0 +1,109 @@
+-- Fabric notebook source
+
+-- METADATA ********************
+
+-- META {
+-- META   "kernel_info": {
+-- META     "name": "synapse_pyspark"
+-- META   },
+-- META   "dependencies": {
+-- META     "lakehouse": {
+-- META       "default_lakehouse": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+-- META       "default_lakehouse_name": "Himalaya_LH",
+-- META       "default_lakehouse_workspace_id": "c526fa68-b203-435f-af77-ee5ab1646ef9",
+-- META       "known_lakehouses": [
+-- META         {
+-- META           "id": "941eb963-bc77-4afd-a30e-0f20ee4f91e8"
+-- META         }
+-- META       ]
+-- META     }
+-- META   }
+-- META }
+
+-- CELL ********************
+
+-- MAGIC %%pyspark
+-- MAGIC # ============================================================
+-- MAGIC # SILVER: clean StoreAttendance -> slv_storeattendance
+-- MAGIC # ============================================================
+-- MAGIC from pyspark.sql import functions as F
+-- MAGIC 
+-- MAGIC # ---------- CONFIG ----------
+-- MAGIC src_table    = "StoreAttendance"
+-- MAGIC silver_table = "slv_storeattendance"
+-- MAGIC C = dict(                      # <-- lakehouse column names
+-- MAGIC     user="UserName", name="FullName", store="LISStoreCode", store_name="StoreName",
+-- MAGIC     visit="VisitDate", checkin="CheckIn_Time", checkout="CheckOut_Time",
+-- MAGIC     duration="TimeDuration", status="PJPStatus", reason="NoPermissionReason")
+-- MAGIC 
+-- MAGIC def c(x): return F.col(f"`{x}`")
+-- MAGIC 
+-- MAGIC # Date parser = SQL COALESCE(TRY_CONVERT 105, 103, 120, default)
+-- MAGIC def parse_date(col):
+-- MAGIC     s = f"trim(cast(`{col}` as string))"
+-- MAGIC     fmts = ["dd-MM-yyyy HH:mm:ss", "dd-MM-yyyy", "dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy",
+-- MAGIC             "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd"]
+-- MAGIC     parts = [f"try_to_timestamp({s}, '{f}')" for f in fmts] + [f"try_to_timestamp({s})"]
+-- MAGIC     return F.to_date(F.expr(f"coalesce({', '.join(parts)})"))
+-- MAGIC 
+-- MAGIC # Time parser = TRY_CONVERT(time(0), x) -> 'HH:mm:ss' text
+-- MAGIC def parse_time(col):
+-- MAGIC     t = F.regexp_extract(F.trim(c(col).cast("string")), r"^(\d{1,2}:\d{2}(:\d{2})?)", 1)
+-- MAGIC     ts = F.expr("try_to_timestamp(concat('1970-01-01 ', _t))")
+-- MAGIC     return F.when(t == "", None).otherwise(
+-- MAGIC         F.date_format(F.expr(f"try_to_timestamp(concat('1970-01-01 ', '00:00:00'))"), "HH:mm:ss")
+-- MAGIC     ) if False else F.when(t == "", None).otherwise(
+-- MAGIC         F.date_format(F.to_timestamp(F.concat(F.lit("1970-01-01 "), t)), "HH:mm:ss"))
+-- MAGIC 
+-- MAGIC # Exclude test / supervisor users (NULL users are excluded, like SQL)
+-- MAGIC def not_test(col):
+-- MAGIC     u = F.lower(F.col(col))
+-- MAGIC     return u.isNotNull() & ~u.like("%test%") & ~u.like("%sup%")
+-- MAGIC 
+-- MAGIC df = spark.read.table(src_table)
+-- MAGIC 
+-- MAGIC # Duration 'HH:mm' -> minutes (only valid if < 24h, same as SQL time)
+-- MAGIC dur = F.trim(c(C["duration"]).cast("string"))
+-- MAGIC h = F.regexp_extract(dur, r"^(\d{1,2}):(\d{2})", 1)
+-- MAGIC m = F.regexp_extract(dur, r"^(\d{1,2}):(\d{2})", 2)
+-- MAGIC valid = (h != "") & (h.cast("int") < 24)
+-- MAGIC 
+-- MAGIC slv = (df.select(
+-- MAGIC         F.trim(c(C["user"])).alias("UserName"),
+-- MAGIC         c(C["name"]).alias("FullName"),
+-- MAGIC         F.trim(c(C["store"])).alias("LISStoreCode"),
+-- MAGIC         c(C["store_name"]).alias("StoreName"),
+-- MAGIC         parse_date(C["visit"]).alias("VisitDate"),
+-- MAGIC         parse_time(C["checkin"]).alias("StartTime"),
+-- MAGIC         parse_time(C["checkout"]).alias("EndTime"),
+-- MAGIC         F.when(valid, F.concat(F.lpad(h, 2, "0"), F.lit(":"), m)).alias("NoOfWorkingHrs"),
+-- MAGIC         F.when(valid, h.cast("int") * 60 + m.cast("int")).alias("Duration_Minutes"),
+-- MAGIC         F.trim(c(C["status"])).alias("PJPStatus"),
+-- MAGIC         c(C["reason"]).alias("NoPermissionReason"))
+-- MAGIC       .filter(not_test("UserName"))
+-- MAGIC       .filter(F.col("VisitDate").isNotNull())
+-- MAGIC       .dropDuplicates()
+-- MAGIC       .withColumn("silver_load_ts", F.current_timestamp()))
+-- MAGIC 
+-- MAGIC (slv.write.format("delta").mode("overwrite")
+-- MAGIC     .option("overwriteSchema", "true").saveAsTable(silver_table))
+-- MAGIC 
+-- MAGIC print(f"Silver rows: {spark.table(silver_table).count()}")
+-- MAGIC display(spark.table(silver_table).limit(20))
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "python",
+-- META   "language_group": "synapse_pyspark"
+-- META }
+
+-- CELL ********************
+
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "sparksql",
+-- META   "language_group": "synapse_pyspark"
+-- META }
