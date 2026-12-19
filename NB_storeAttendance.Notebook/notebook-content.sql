@@ -1,0 +1,124 @@
+-- Fabric notebook source
+
+-- METADATA ********************
+
+-- META {
+-- META   "kernel_info": {
+-- META     "name": "synapse_pyspark"
+-- META   },
+-- META   "dependencies": {
+-- META     "lakehouse": {
+-- META       "default_lakehouse": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+-- META       "default_lakehouse_name": "Himalaya_LH",
+-- META       "default_lakehouse_workspace_id": "c526fa68-b203-435f-af77-ee5ab1646ef9",
+-- META       "known_lakehouses": [
+-- META         {
+-- META           "id": "941eb963-bc77-4afd-a30e-0f20ee4f91e8"
+-- META         }
+-- META       ]
+-- META     }
+-- META   }
+-- META }
+
+-- CELL ********************
+
+-- MAGIC %%pyspark
+-- MAGIC # ============================================================
+-- MAGIC # Replace data from (today - 7 days) to today in StoreAttendance
+-- MAGIC # with StoreAttendance_Stagging
+-- MAGIC # ============================================================
+-- MAGIC from pyspark.sql import functions as F
+-- MAGIC from datetime import datetime, timedelta, timezone
+-- MAGIC 
+-- MAGIC # ---------- CONFIG ----------
+-- MAGIC target_table  = "StoreAttendance"            # full history
+-- MAGIC staging_table = "StoreAttendance_Stagging"   # last 7 days data
+-- MAGIC date_col      = "VisitDate"
+-- MAGIC days_back     = 7
+-- MAGIC text_format   = "dd-MM-yyyy HH:mm:ss"        # used only if VisitDate is stored as text
+-- MAGIC 
+-- MAGIC # Staging name -> StoreAttendance name (used only if staging has old names)
+-- MAGIC rename_map = {
+-- MAGIC     "CheckIn-Time":            "CheckIn_Time",
+-- MAGIC     "CheckOut-Time":           "CheckOut_Time",
+-- MAGIC     "StoreCheck-InImageLink":  "StoreCheck_InImageLink",
+-- MAGIC     "StoreCheck-OutImageLink": "StoreCheck_OutImageLink",
+-- MAGIC }
+-- MAGIC 
+-- MAGIC # ---------- 1. Date window (IST) ----------
+-- MAGIC today      = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
+-- MAGIC start_date = today - timedelta(days=days_back)
+-- MAGIC end_date   = today + timedelta(days=1)                 # exclusive
+-- MAGIC print(f"Replacing {date_col} from {start_date} to {today} (both included)")
+-- MAGIC 
+-- MAGIC # ---------- 2. Date expression (works for timestamp or text) ----------
+-- MAGIC vtype = dict(spark.table(target_table).dtypes)[date_col]
+-- MAGIC print(f"{date_col} type: {vtype}")
+-- MAGIC if vtype == "string":
+-- MAGIC     date_sql = f"to_date(`{date_col}`, '{text_format}')"
+-- MAGIC else:
+-- MAGIC     date_sql = f"to_date(`{date_col}`)"
+-- MAGIC d = F.expr(date_sql)
+-- MAGIC 
+-- MAGIC # ---------- 3. Read staging, rename, align to target schema ----------
+-- MAGIC tgt_schema = spark.read.table(target_table).schema
+-- MAGIC stg = spark.read.table(staging_table)
+-- MAGIC 
+-- MAGIC for old, new in rename_map.items():
+-- MAGIC     if old in stg.columns and new not in stg.columns:
+-- MAGIC         stg = stg.withColumnRenamed(old, new)
+-- MAGIC 
+-- MAGIC missing = [f.name for f in tgt_schema if f.name not in stg.columns]
+-- MAGIC if missing:
+-- MAGIC     raise Exception(f"{staging_table} is missing columns: {missing}")
+-- MAGIC 
+-- MAGIC # Time columns: keep only HH:mm:ss text (handles '13:49:21.0000000' too)
+-- MAGIC for tcol in ["CheckIn_Time", "CheckOut_Time"]:
+-- MAGIC     if tcol in stg.columns:
+-- MAGIC         stg = stg.withColumn(tcol, F.substring(F.col(f"`{tcol}`").cast("string"), 1, 8))
+-- MAGIC 
+-- MAGIC stg = stg.select([F.col(f"`{f.name}`").cast(f.dataType).alias(f.name) for f in tgt_schema])
+-- MAGIC 
+-- MAGIC # ---------- 4. Keep only rows in the window + safety check ----------
+-- MAGIC stg_win = stg.filter((d >= F.lit(start_date)) & (d < F.lit(end_date)))
+-- MAGIC 
+-- MAGIC stg_cnt = stg_win.count()
+-- MAGIC if stg_cnt == 0:
+-- MAGIC     raise Exception(f"No rows from {start_date} to {today} in staging - aborting. StoreAttendance untouched.")
+-- MAGIC 
+-- MAGIC condition = f"{date_sql} >= '{start_date}' AND {date_sql} < '{end_date}'"
+-- MAGIC old_cnt = spark.table(target_table).filter(condition).count()
+-- MAGIC 
+-- MAGIC # ---------- 5. Atomic delete + insert ----------
+-- MAGIC (stg_win.write
+-- MAGIC     .format("delta")
+-- MAGIC     .mode("overwrite")
+-- MAGIC     .option("replaceWhere", condition)
+-- MAGIC     .saveAsTable(target_table))
+-- MAGIC 
+-- MAGIC print(f"Done. {start_date} to {today}: before={old_cnt} rows, after={stg_cnt} rows. Older data untouched.")
+-- MAGIC 
+-- MAGIC # ---------- 6. Verify ----------
+-- MAGIC display(spark.sql(f"""
+-- MAGIC     SELECT {date_sql} AS att_date, COUNT(*) AS rows
+-- MAGIC     FROM {target_table}
+-- MAGIC     WHERE {date_sql} >= date_sub(current_date(), 10)
+-- MAGIC     GROUP BY 1 ORDER BY 1 DESC
+-- MAGIC """))
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "python",
+-- META   "language_group": "synapse_pyspark"
+-- META }
+
+-- CELL ********************
+
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "sparksql",
+-- META   "language_group": "synapse_pyspark"
+-- META }

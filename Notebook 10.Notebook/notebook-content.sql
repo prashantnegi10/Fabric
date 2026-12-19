@@ -1,0 +1,121 @@
+-- Fabric notebook source
+
+-- METADATA ********************
+
+-- META {
+-- META   "kernel_info": {
+-- META     "name": "synapse_pyspark"
+-- META   },
+-- META   "dependencies": {
+-- META     "lakehouse": {
+-- META       "default_lakehouse": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+-- META       "default_lakehouse_name": "Himalaya_LH",
+-- META       "default_lakehouse_workspace_id": "c526fa68-b203-435f-af77-ee5ab1646ef9",
+-- META       "known_lakehouses": [
+-- META         {
+-- META           "id": "941eb963-bc77-4afd-a30e-0f20ee4f91e8"
+-- META         }
+-- META       ]
+-- META     }
+-- META   }
+-- META }
+
+-- CELL ********************
+
+-- MAGIC %%pyspark
+-- MAGIC # ============================================================
+-- MAGIC # SILVER: userattendance filtered to users in usermaster
+-- MAGIC # Key = Month + Year + UserID
+-- MAGIC # + MonthYearUserKey (2026_07_userid)
+-- MAGIC # ============================================================
+-- MAGIC from pyspark.sql import functions as F
+-- MAGIC 
+-- MAGIC # ---------- CONFIG ----------
+-- MAGIC att_table      = "UserAttendance"
+-- MAGIC um_table       = "bronze_usermaster"
+-- MAGIC silver_table   = "slv_userattendance"
+-- MAGIC unmatched_tbl  = "slv_userattendance_unmatched"     # for checking; set None to skip
+-- MAGIC 
+-- MAGIC ATT = dict(month="Month", year="Year", user="UserName")          # <-- userattendance columns
+-- MAGIC UM  = dict(month="Month", year="Year", user="Emp User ID")       # <-- usermaster columns
+-- MAGIC 
+-- MAGIC def c(x): return F.col(f"`{x}`")
+-- MAGIC 
+-- MAGIC # ---------- Key builders ----------
+-- MAGIC months = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"]
+-- MAGIC month_map = F.create_map(*[x for i, m in enumerate(months, 1) for x in (F.lit(m), F.lit(i))])
+-- MAGIC 
+-- MAGIC def norm_month(col):
+-- MAGIC     s = F.upper(F.trim(c(col).cast("string")))
+-- MAGIC     return F.when(s.rlike(r"^\d{1,2}$"), s.cast("int")) \
+-- MAGIC             .otherwise(month_map[F.substring(s, 1, 3)])          # 'Nov' / 'NOVEMBER' -> 11
+-- MAGIC 
+-- MAGIC def norm_year(col):
+-- MAGIC     return F.trim(c(col).cast("string")).cast("int")
+-- MAGIC 
+-- MAGIC def norm_user(col):
+-- MAGIC     return F.lower(F.trim(c(col).cast("string")))
+-- MAGIC 
+-- MAGIC def make_key(m, y, u):
+-- MAGIC     return F.concat_ws("|", F.lpad(m.cast("string"), 2, "0"), y.cast("string"), u)  # '11|2026|abc123'
+-- MAGIC 
+-- MAGIC # ---------- 1. Attendance with key ----------
+-- MAGIC att = spark.read.table(att_table)
+-- MAGIC att = att.withColumn("AttKey", make_key(norm_month(ATT["month"]),
+-- MAGIC                                         norm_year(ATT["year"]),
+-- MAGIC                                         norm_user(ATT["user"])))
+-- MAGIC 
+-- MAGIC # ---------- 2. Usermaster keys (distinct) ----------
+-- MAGIC um_keys = (spark.read.table(um_table)
+-- MAGIC            .select(make_key(norm_month(UM["month"]),
+-- MAGIC                             norm_year(UM["year"]),
+-- MAGIC                             norm_user(UM["user"])).alias("AttKey"))
+-- MAGIC            .where("AttKey IS NOT NULL")
+-- MAGIC            .distinct())
+-- MAGIC 
+-- MAGIC # ---------- 3. Keep only matching users ----------
+-- MAGIC matched   = att.join(um_keys, "AttKey", "left_semi")     # no row duplication
+-- MAGIC unmatched = att.join(um_keys, "AttKey", "left_anti")
+-- MAGIC 
+-- MAGIC total, m_cnt = att.count(), matched.count()
+-- MAGIC print(f"Attendance rows: {total} | matched: {m_cnt} | not in usermaster: {total - m_cnt}")
+-- MAGIC 
+-- MAGIC # ---------- 4. Add MonthYearUserKey + write silver ----------
+-- MAGIC matched = matched.withColumn(
+-- MAGIC     "MonthYearUserKey",
+-- MAGIC     F.concat_ws("_",
+-- MAGIC                 norm_year(ATT["year"]).cast("string"),
+-- MAGIC                 F.lpad(norm_month(ATT["month"]).cast("string"), 2, "0"),
+-- MAGIC                 F.trim(c(ATT["user"]).cast("string"))))                  # 2026_07_HMGT-MR-256
+-- MAGIC 
+-- MAGIC (matched.withColumn("silver_load_ts", F.current_timestamp())
+-- MAGIC     .write.format("delta").mode("overwrite")
+-- MAGIC     .option("overwriteSchema", "true").saveAsTable(silver_table))
+-- MAGIC 
+-- MAGIC if unmatched_tbl:
+-- MAGIC     (unmatched.write.format("delta").mode("overwrite")
+-- MAGIC         .option("overwriteSchema", "true").saveAsTable(unmatched_tbl))
+-- MAGIC 
+-- MAGIC # ---------- 5. Checks ----------
+-- MAGIC display(spark.table(silver_table)
+-- MAGIC         .select(c(ATT["year"]), c(ATT["month"]), c(ATT["user"]), "MonthYearUserKey").limit(10))
+-- MAGIC 
+-- MAGIC display(unmatched.groupBy(c(ATT["year"]), c(ATT["month"]), c(ATT["user"]))
+-- MAGIC                  .count().orderBy(F.desc("count")).limit(50))
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "python",
+-- META   "language_group": "synapse_pyspark"
+-- META }
+
+-- CELL ********************
+
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "sparksql",
+-- META   "language_group": "synapse_pyspark"
+-- META }

@@ -1,0 +1,98 @@
+-- Fabric notebook source
+
+-- METADATA ********************
+
+-- META {
+-- META   "kernel_info": {
+-- META     "name": "synapse_pyspark"
+-- META   },
+-- META   "dependencies": {
+-- META     "lakehouse": {
+-- META       "default_lakehouse": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+-- META       "default_lakehouse_name": "Himalaya_LH",
+-- META       "default_lakehouse_workspace_id": "c526fa68-b203-435f-af77-ee5ab1646ef9",
+-- META       "known_lakehouses": [
+-- META         {
+-- META           "id": "941eb963-bc77-4afd-a30e-0f20ee4f91e8"
+-- META         }
+-- META       ]
+-- META     }
+-- META   }
+-- META }
+
+-- CELL ********************
+
+-- MAGIC %%pyspark
+-- MAGIC # ============================================================
+-- MAGIC # Replace LAST 7 DAYS (D-7 to D-1) in MSL with MSL_Staging
+-- MAGIC # ============================================================
+-- MAGIC from pyspark.sql import functions as F
+-- MAGIC from datetime import datetime, timedelta, timezone
+-- MAGIC 
+-- MAGIC # ---------- CONFIG ----------
+-- MAGIC target_table  = "MSL"
+-- MAGIC staging_table = "MSL_Staging"
+-- MAGIC date_col      = "SubmittedDateTime"
+-- MAGIC days_back     = 7          # go back 7 days from today
+-- MAGIC include_today = False      # False = up to yesterday (D-1)
+-- MAGIC 
+-- MAGIC # ---------- 1. Date window (IST) ----------
+-- MAGIC today      = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
+-- MAGIC start_date = today - timedelta(days=days_back)                       # 01-Dec -> 24-Nov
+-- MAGIC end_date   = today + timedelta(days=1) if include_today else today   # exclusive -> 01-Dec
+-- MAGIC print(f"Replacing {date_col} from {start_date} to {end_date - timedelta(days=1)} (both included)")
+-- MAGIC 
+-- MAGIC # ---------- 2. Timestamp/text date -> real date ----------
+-- MAGIC fmts = ["yyyy-MM-dd HH:mm:ss.SSS", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd",
+-- MAGIC         "dd-MM-yyyy HH:mm:ss", "dd-MM-yyyy", "dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy"]
+-- MAGIC s = f"trim(cast(`{date_col}` as string))"
+-- MAGIC date_sql = "to_date(coalesce(" + ", ".join(
+-- MAGIC     [f"try_to_timestamp({s}, '{f}')" for f in fmts] + [f"try_to_timestamp({s})"]) + "))"
+-- MAGIC d = F.expr(date_sql)
+-- MAGIC 
+-- MAGIC # ---------- 3. Read staging, align to target schema ----------
+-- MAGIC tgt_schema = spark.read.table(target_table).schema
+-- MAGIC stg = spark.read.table(staging_table)
+-- MAGIC 
+-- MAGIC missing = [f.name for f in tgt_schema if f.name not in stg.columns]
+-- MAGIC if missing:
+-- MAGIC     raise Exception(f"{staging_table} is missing columns: {missing}")
+-- MAGIC 
+-- MAGIC stg = stg.select([F.col(f"`{f.name}`").cast(f.dataType).alias(f.name) for f in tgt_schema])
+-- MAGIC 
+-- MAGIC # ---------- 4. Keep only rows in the window + safety check ----------
+-- MAGIC stg_win = stg.filter((d >= F.lit(start_date)) & (d < F.lit(end_date)))
+-- MAGIC 
+-- MAGIC stg_cnt = stg_win.count()
+-- MAGIC if stg_cnt == 0:
+-- MAGIC     raise Exception(f"No rows from {start_date} to {end_date - timedelta(days=1)} in staging - aborting. MSL untouched.")
+-- MAGIC 
+-- MAGIC # Dates present in staging (spot missing days)
+-- MAGIC display(stg_win.groupBy(d.alias("staging_date")).count().orderBy("staging_date"))
+-- MAGIC 
+-- MAGIC condition = f"{date_sql} >= '{start_date}' AND {date_sql} < '{end_date}'"
+-- MAGIC old_cnt = spark.table(target_table).filter(condition).count()
+-- MAGIC 
+-- MAGIC # ---------- 5. Atomic delete + insert for the window ----------
+-- MAGIC (stg_win.write
+-- MAGIC     .format("delta")
+-- MAGIC     .mode("overwrite")
+-- MAGIC     .option("replaceWhere", condition)
+-- MAGIC     .saveAsTable(target_table))
+-- MAGIC 
+-- MAGIC print(f"Done. {start_date} to {end_date - timedelta(days=1)}: before={old_cnt} rows, after={stg_cnt} rows. Older data untouched.")
+-- MAGIC 
+-- MAGIC # ---------- 6. Verify last 10 days ----------
+-- MAGIC display(spark.sql(f"""
+-- MAGIC     SELECT {date_sql} AS submitted_date, COUNT(*) AS rows
+-- MAGIC     FROM {target_table}
+-- MAGIC     WHERE {date_sql} >= date_sub(current_date(), 10)
+-- MAGIC     GROUP BY 1 ORDER BY 1 DESC
+-- MAGIC """))
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "python",
+-- META   "language_group": "synapse_pyspark"
+-- META }
