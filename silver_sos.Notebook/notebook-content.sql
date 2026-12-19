@@ -1,0 +1,223 @@
+-- Fabric notebook source
+
+-- METADATA ********************
+
+-- META {
+-- META   "kernel_info": {
+-- META     "name": "synapse_pyspark"
+-- META   },
+-- META   "dependencies": {
+-- META     "lakehouse": {
+-- META       "default_lakehouse": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+-- META       "default_lakehouse_name": "Himalaya_LH",
+-- META       "default_lakehouse_workspace_id": "c526fa68-b203-435f-af77-ee5ab1646ef9",
+-- META       "known_lakehouses": [
+-- META         {
+-- META           "id": "941eb963-bc77-4afd-a30e-0f20ee4f91e8"
+-- META         }
+-- META       ]
+-- META     }
+-- META   }
+-- META }
+
+-- CELL ********************
+
+-- MAGIC %%pyspark
+-- MAGIC # ============================================================
+-- MAGIC # SILVER: SOS AI + SOS Normal -> silver_sos
+-- MAGIC # (Himalaya_CPD_GT_SOS_VW logic)
+-- MAGIC # ============================================================
+-- MAGIC from pyspark.sql import functions as F
+-- MAGIC from pyspark.sql.window import Window
+-- MAGIC 
+-- MAGIC # ---------- CONFIG ----------
+-- MAGIC ai_table     = "SOS_AI"                # AIV3 Overall export (bronze)
+-- MAGIC normal_table = "SOS_DATA"            # Visit export (bronze)
+-- MAGIC sm_table     = "bronze_storemaster"
+-- MAGIC tg_table     = "bronze_sosmaster"
+-- MAGIC silver_table = "silver_sos"
+-- MAGIC date_col     = "SubmittedDate&Time"    # <-- as it appears in the lakehouse
+-- MAGIC 
+-- MAGIC SM = dict(store="LIS Store Code", month="Month", year="Year", region="Region")    # <-- storemaster columns
+-- MAGIC TG = dict(month="Month", year="Year", chain="Chain", category="Category",
+-- MAGIC           region="Region", target="SOS Target")                                  # <-- sosmaster columns
+-- MAGIC 
+-- MAGIC # ---------- Helpers ----------
+-- MAGIC def c(x):   return F.col(f"`{x}`")
+-- MAGIC def s(x):   return c(x).cast("string")
+-- MAGIC def k(col): return F.upper(F.trim(F.coalesce(F.col(col).cast("string"), F.lit(""))))   # match key
+-- MAGIC def dec(col): return F.expr(f"try_cast(trim(cast(`{col}` as string)) as decimal(18,4))")
+-- MAGIC def to_int(x): return F.expr(f"try_cast(trim(cast(`{x}` as string)) as int)")
+-- MAGIC 
+-- MAGIC fmts = ["yyyy-MM-dd HH:mm:ss.SSS", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd",
+-- MAGIC         "dd-MM-yyyy HH:mm:ss", "dd-MM-yyyy", "dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy"]
+-- MAGIC def parse_date(col):
+-- MAGIC     t = f"trim(cast(`{col}` as string))"
+-- MAGIC     return F.expr("to_date(coalesce(" + ", ".join(
+-- MAGIC         [f"try_to_timestamp({t}, '{f}')" for f in fmts] + [f"try_to_timestamp({t})"]) + "))")
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # 1. COMBINED (UNION ALL)
+-- MAGIC # ============================================================
+-- MAGIC ai = spark.read.table(ai_table).select(
+-- MAGIC     s("VisitID").alias("VisitID"),
+-- MAGIC     parse_date(date_col).alias("VisitDate"),
+-- MAGIC     s("Month").alias("Month"), s("Year").alias("Year"),
+-- MAGIC     s("ChainName").alias("ChainName"), s("ChainCode").alias("ChainCode"),
+-- MAGIC     s("UserName").alias("UserName"), s("LISStoreCode").alias("LISStoreCode"),
+-- MAGIC     s("CategoryTrackingName").alias("CategoryTrackingName"),
+-- MAGIC     s("CategoryTrackingCode").alias("CategoryTrackingCode"),
+-- MAGIC     s("CategoryProductCode").alias("CategoryProductCode"),
+-- MAGIC     s("CategoryProductName").alias("CategoryProductName"),
+-- MAGIC     s("IsCategoryAvailable").alias("IsCategoryAvailable"),
+-- MAGIC     s("ReasonforNonavailability").alias("ReasonforNonavailability"),
+-- MAGIC     s("Facings").alias("Facings"), s("TotalFacings").alias("TotalFacings"),
+-- MAGIC     s("SelfProductFacingsDetected").alias("SelfProductFacingsDetected"),
+-- MAGIC     s("CompetitionProductsDetected").alias("CompetitionProductsDetected"),
+-- MAGIC     s("AuditStatus").alias("AuditStatus"),
+-- MAGIC     s("FinalImage1").alias("ImageLink1"),
+-- MAGIC     s("AnnotatedImage1").alias("ImageLink2"),
+-- MAGIC     F.lit(None).cast("string").alias("VisitImageLink"),
+-- MAGIC     F.lit("AI").alias("DataSource"))
+-- MAGIC 
+-- MAGIC normal = spark.read.table(normal_table).select(
+-- MAGIC     s("VisitID").alias("VisitID"),
+-- MAGIC     parse_date(date_col).alias("VisitDate"),
+-- MAGIC     s("Month").alias("Month"), s("Year").alias("Year"),
+-- MAGIC     s("ChainName").alias("ChainName"), s("chaincode").alias("ChainCode"),
+-- MAGIC     s("UserName").alias("UserName"), s("LISStoreCode").alias("LISStoreCode"),
+-- MAGIC     s("CategoryTrackingName").alias("CategoryTrackingName"),
+-- MAGIC     F.lit(None).cast("string").alias("CategoryTrackingCode"),
+-- MAGIC     s("ISPCategoryTrackingProductCode").alias("CategoryProductCode"),
+-- MAGIC     s("CategoryProductName").alias("CategoryProductName"),
+-- MAGIC     s("IsCategoryAvailable").alias("IsCategoryAvailable"),
+-- MAGIC     s("ReasonforNonavailability").alias("ReasonforNonavailability"),
+-- MAGIC     s("Facings").alias("Facings"), s("TotalFacings").alias("TotalFacings"),
+-- MAGIC     F.lit("0").alias("SelfProductFacingsDetected"),
+-- MAGIC     F.lit("0").alias("CompetitionProductsDetected"),
+-- MAGIC     s("AuditStatus").alias("AuditStatus"),
+-- MAGIC     s("ImageLink").alias("ImageLink1"),
+-- MAGIC     F.lit(None).cast("string").alias("ImageLink2"),
+-- MAGIC     s("ImageLink").alias("VisitImageLink"),
+-- MAGIC     F.lit("Normal").alias("DataSource"))
+-- MAGIC 
+-- MAGIC combined = ai.unionByName(normal)
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # 2. RANKED: remove test/sup + dedupe (RN = 1)
+-- MAGIC # ============================================================
+-- MAGIC up = lambda x: F.upper(F.col(x))
+-- MAGIC combined = combined.filter(
+-- MAGIC     F.col("LISStoreCode").isNotNull() & ~up("LISStoreCode").like("%TEST%") &
+-- MAGIC     F.col("UserName").isNotNull()     & ~up("UserName").like("%TEST%") &
+-- MAGIC                                         ~up("UserName").like("%SUP%"))
+-- MAGIC 
+-- MAGIC w = Window.partitionBy("VisitDate", "LISStoreCode", "CategoryTrackingName", "CategoryProductCode") \
+-- MAGIC           .orderBy(F.col("ImageLink1").asc_nulls_first())
+-- MAGIC 
+-- MAGIC f = combined.withColumn("RN", F.row_number().over(w)).filter("RN = 1").drop("RN")
+-- MAGIC 
+-- MAGIC # Year/Month for joins: source columns (like SQL), fallback to VisitDate
+-- MAGIC f = (f.withColumn("_year",  F.coalesce(to_int("Year"),  F.year("VisitDate")))
+-- MAGIC       .withColumn("_month", F.coalesce(to_int("Month"), F.month("VisitDate"))))
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # 3. STORE MASTER -> Region  (1 row per Year+Month+Store)
+-- MAGIC # ============================================================
+-- MAGIC sm = (spark.read.table(sm_table)
+-- MAGIC       .select(k(SM["store"]).alias("_sm_store"),
+-- MAGIC               to_int(SM["year"]).alias("_sm_year"),
+-- MAGIC               to_int(SM["month"]).alias("_sm_month"),
+-- MAGIC               F.trim(s(SM["region"])).alias("Region"))
+-- MAGIC       .filter(F.col("_sm_store") != "")
+-- MAGIC       .dropDuplicates(["_sm_store", "_sm_year", "_sm_month"]))
+-- MAGIC 
+-- MAGIC f = (f.join(sm, (k("LISStoreCode") == F.col("_sm_store")) &
+-- MAGIC                 (F.col("_year")  == F.col("_sm_year")) &
+-- MAGIC                 (F.col("_month") == F.col("_sm_month")), "left")
+-- MAGIC       .drop("_sm_store", "_sm_year", "_sm_month"))
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # 4. SOS TARGET  (1 row per Year+Month+Chain+Category+Region)
+-- MAGIC # ============================================================
+-- MAGIC tg = (spark.read.table(tg_table)
+-- MAGIC       .select(to_int(TG["year"]).alias("_t_year"),
+-- MAGIC               to_int(TG["month"]).alias("_t_month"),
+-- MAGIC               k(TG["chain"]).alias("_t_chain"),
+-- MAGIC               k(TG["category"]).alias("_t_cat"),
+-- MAGIC               k(TG["region"]).alias("_t_region"),
+-- MAGIC               c(TG["target"]).alias("SOS_Target"))
+-- MAGIC       .groupBy("_t_year", "_t_month", "_t_chain", "_t_cat", "_t_region")
+-- MAGIC       .agg(F.max("SOS_Target").alias("SOS_Target")))
+-- MAGIC 
+-- MAGIC f = (f.join(tg, (F.col("_year")  == F.col("_t_year")) &
+-- MAGIC                 (F.col("_month") == F.col("_t_month")) &
+-- MAGIC                 (k("ChainCode") == F.col("_t_chain")) &
+-- MAGIC                 (k("CategoryTrackingName") == F.col("_t_cat")) &
+-- MAGIC                 (k("Region") == F.col("_t_region")), "left")
+-- MAGIC       .drop("_t_year", "_t_month", "_t_chain", "_t_cat", "_t_region"))
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # 5. FACING / TOTAL / IMAGE logic
+-- MAGIC # ============================================================
+-- MAGIC soap_ok = (F.lower(F.trim("CategoryTrackingName")) == "soap") & \
+-- MAGIC           (F.coalesce(dec("TotalFacings"), F.lit(0)) >= F.coalesce(dec("Facings"), F.lit(0)))
+-- MAGIC 
+-- MAGIC silver = f.select(
+-- MAGIC     "VisitID", "VisitDate", "UserName", "LISStoreCode",
+-- MAGIC     "CategoryTrackingName", "CategoryTrackingCode", "CategoryProductCode", "CategoryProductName",
+-- MAGIC     "IsCategoryAvailable", "ReasonforNonavailability",
+-- MAGIC     dec("Facings").alias("Facings"),
+-- MAGIC     dec("TotalFacings").alias("TotalFacings"),
+-- MAGIC     "AuditStatus", "ImageLink1", "ImageLink2", "SOS_Target",
+-- MAGIC 
+-- MAGIC     F.when(soap_ok, dec("Facings"))
+-- MAGIC      .otherwise(dec("SelfProductFacingsDetected")).alias("Facing_Updated"),
+-- MAGIC 
+-- MAGIC     F.when(soap_ok, dec("TotalFacings"))
+-- MAGIC      .otherwise(F.coalesce(dec("SelfProductFacingsDetected"), F.lit(0)) +
+-- MAGIC                 F.coalesce(dec("CompetitionProductsDetected"), F.lit(0))).alias("Total_Updated"),
+-- MAGIC 
+-- MAGIC     F.coalesce("ImageLink1", "VisitImageLink").alias("Image_Updated"),
+-- MAGIC     F.coalesce("ImageLink2", "VisitImageLink").alias("AnnotatedImage_Updated"),
+-- MAGIC 
+-- MAGIC     dec("SelfProductFacingsDetected").alias("SelfFacingsDetected"),
+-- MAGIC     dec("CompetitionProductsDetected").alias("CompetitionFacingsDetected"),
+-- MAGIC 
+-- MAGIC     # extra columns useful for gold
+-- MAGIC     F.col("_year").alias("Year"), F.col("_month").alias("Month"),
+-- MAGIC     "ChainCode", "ChainName", "Region", "DataSource",
+-- MAGIC     F.current_timestamp().alias("silver_load_ts"))
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # 6. WRITE SILVER
+-- MAGIC # ============================================================
+-- MAGIC (silver.write.format("delta").mode("overwrite")
+-- MAGIC        .option("overwriteSchema", "true").saveAsTable(silver_table))
+-- MAGIC 
+-- MAGIC print(f"AI: {ai.count()} | Normal: {normal.count()} | Silver: {spark.table(silver_table).count()}")
+-- MAGIC display(spark.sql(f"""
+-- MAGIC     SELECT DataSource, CategoryTrackingName, COUNT(*) AS rows,
+-- MAGIC            SUM(CASE WHEN SOS_Target IS NULL THEN 1 ELSE 0 END) AS no_target,
+-- MAGIC            SUM(CASE WHEN Region IS NULL THEN 1 ELSE 0 END)     AS no_store_master
+-- MAGIC     FROM {silver_table} GROUP BY 1, 2 ORDER BY 1, 3 DESC
+-- MAGIC """))
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "python",
+-- META   "language_group": "synapse_pyspark"
+-- META }
+
+-- CELL ********************
+
+-- Type a Spark SQL query to get started.
+
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "sparksql",
+-- META   "language_group": "synapse_pyspark"
+-- META }
