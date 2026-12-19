@@ -1,0 +1,83 @@
+table bronze_paidmaster
+	lineageTag: bd8b617d-3ebc-438d-9928-d5502fb99500
+	sourceLineageTag: [dbo].[bronze_paidmaster]
+
+	column Year
+		dataType: string
+		lineageTag: 96c1bc7d-376e-45d6-8418-29ed4f30b5e1
+		sourceLineageTag: Year
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		dataType: string
+		lineageTag: 1a9d5873-521e-4fda-abc7-8362efad6c2e
+		sourceLineageTag: Month
+		summarizeBy: none
+		sourceColumn: Month
+
+		annotation SummarizationSetBy = Automatic
+
+	column LisStoreCode
+		dataType: string
+		lineageTag: 5cb440bb-ae69-4fb8-b4e8-65d9776e575c
+		sourceLineageTag: LisStoreCode
+		summarizeBy: none
+		sourceColumn: LisStoreCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column POSMCode
+		dataType: string
+		lineageTag: 82ed58b9-cc2e-4d56-82eb-d275f7d249c1
+		sourceLineageTag: POSMCode
+		summarizeBy: none
+		sourceColumn: POSMCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'POSM Name'
+		dataType: string
+		lineageTag: 0a15830f-21f5-47cc-a8c6-2942047a85db
+		sourceLineageTag: POSM Name
+		summarizeBy: none
+		sourceColumn: POSM Name
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'POSM Brand Name'
+		dataType: string
+		lineageTag: bb6be082-b1f7-4eff-8f16-1f886743878c
+		sourceLineageTag: POSM Brand Name
+		summarizeBy: none
+		sourceColumn: POSM Brand Name
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearMonthStoreKey
+		dataType: string
+		lineageTag: e70d4cf3-a746-47f1-8d90-d6448b20307e
+		sourceLineageTag: YearMonthStoreKey
+		summarizeBy: none
+		sourceColumn: YearMonthStoreKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column PaidKey
+		dataType: string
+		lineageTag: 39947355-8db2-4a79-8cc3-7e42fbdf518c
+		sourceLineageTag: PaidKey
+		summarizeBy: none
+		sourceColumn: PaidKey
+
+		annotation SummarizationSetBy = Automatic
+
+	partition bronze_paidmaster = entity
+		mode: directLake
+		source
+			entityName: bronze_paidmaster
+			schemaName: dbo
+			expressionSource: 'DirectLake - Himalaya_LH'
+

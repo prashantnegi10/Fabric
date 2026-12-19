@@ -1,0 +1,388 @@
+table gold_paidvisibility
+	lineageTag: 0d58fe9e-ebb5-4137-a6c9-819d05df7c1a
+	sourceLineageTag: [dbo].[gold_paidvisibility]
+
+	column VisitDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 5a62bb64-589f-4c35-821f-f2f942da3d73
+		sourceLineageTag: VisitDate
+		summarizeBy: none
+		sourceColumn: VisitDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column Username
+		dataType: string
+		lineageTag: 1849f371-caa8-4228-9f9f-8c5b8cd2e934
+		sourceLineageTag: Username
+		summarizeBy: none
+		sourceColumn: Username
+
+		annotation SummarizationSetBy = Automatic
+
+	column LISStoreCode
+		dataType: string
+		lineageTag: 5a913e87-8bd4-4ff0-a668-32a9edde8e79
+		sourceLineageTag: LISStoreCode
+		summarizeBy: none
+		sourceColumn: LISStoreCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column POSMCode
+		dataType: string
+		lineageTag: 98c58617-9669-44a4-8ad2-897b468ec241
+		sourceLineageTag: POSMCode
+		summarizeBy: none
+		sourceColumn: POSMCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column POSMName
+		dataType: string
+		lineageTag: 3c89ddb3-4849-4bb7-a188-b6719574d9e1
+		sourceLineageTag: POSMName
+		summarizeBy: none
+		sourceColumn: POSMName
+
+		annotation SummarizationSetBy = Automatic
+
+	column POSMBrandName
+		dataType: string
+		lineageTag: a152f60f-c194-42a2-81db-8864c0ca64cd
+		sourceLineageTag: POSMBrandName
+		summarizeBy: none
+		sourceColumn: POSMBrandName
+
+		annotation SummarizationSetBy = Automatic
+
+	column AppVisitID
+		dataType: string
+		lineageTag: a1691d68-fcb8-40a3-8d7e-a02c51fc5888
+		sourceLineageTag: AppVisitID
+		summarizeBy: none
+		sourceColumn: AppVisitID
+
+		annotation SummarizationSetBy = Automatic
+
+	column LatestAppInputID
+		dataType: int64
+		formatString: 0
+		lineageTag: f9f6f7cc-6fd3-4176-a177-4ff3a4ebf2af
+		sourceLineageTag: LatestAppInputID
+		summarizeBy: count
+		sourceColumn: LatestAppInputID
+
+		annotation SummarizationSetBy = Automatic
+
+	column App_AuditStatus
+		dataType: string
+		lineageTag: a32e925c-1c34-497e-9520-d776f6217120
+		sourceLineageTag: App_AuditStatus
+		summarizeBy: none
+		sourceColumn: App_AuditStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column App_VisibilityAvailable
+		dataType: string
+		lineageTag: ca6844c3-99e1-4176-a464-247aeb7495db
+		sourceLineageTag: App_VisibilityAvailable
+		summarizeBy: none
+		sourceColumn: App_VisibilityAvailable
+
+		annotation SummarizationSetBy = Automatic
+
+	column App_POSM_Available
+		dataType: string
+		lineageTag: 7902810e-a0f5-4bed-a4ac-805523510185
+		sourceLineageTag: App_POSM_Available
+		summarizeBy: none
+		sourceColumn: App_POSM_Available
+
+		annotation SummarizationSetBy = Automatic
+
+	column App_Stock_As_Per_Planogram
+		dataType: string
+		lineageTag: 0a2a1741-1e9d-4e6d-a1c0-089aaab129f5
+		sourceLineageTag: App_Stock_As_Per_Planogram
+		summarizeBy: none
+		sourceColumn: App_Stock_As_Per_Planogram
+
+		annotation SummarizationSetBy = Automatic
+
+	column App_Others
+		dataType: string
+		lineageTag: fcec5bb0-45b0-46b1-beef-4e25b4be229c
+		sourceLineageTag: App_Others
+		summarizeBy: none
+		sourceColumn: App_Others
+
+		annotation SummarizationSetBy = Automatic
+
+	column App_NonAvailabilityReason
+		dataType: string
+		lineageTag: a44b337d-8dce-4991-b549-65521cd34b89
+		sourceLineageTag: App_NonAvailabilityReason
+		summarizeBy: none
+		sourceColumn: App_NonAvailabilityReason
+
+		annotation SummarizationSetBy = Automatic
+
+	column App_CloseUpPhotoLink
+		dataType: string
+		lineageTag: 96723a03-4f70-4aac-af70-d7fcb3899f31
+		sourceLineageTag: App_CloseUpPhotoLink
+		summarizeBy: none
+		sourceColumn: App_CloseUpPhotoLink
+
+		annotation SummarizationSetBy = Automatic
+
+	column App_LeftSidePhotoLink
+		dataType: string
+		lineageTag: e36f150a-bc00-45d3-9a0f-97ce5bf14778
+		sourceLineageTag: App_LeftSidePhotoLink
+		summarizeBy: none
+		sourceColumn: App_LeftSidePhotoLink
+
+		annotation SummarizationSetBy = Automatic
+
+	column App_RightSidePhotoLink
+		dataType: string
+		lineageTag: 578f8037-1077-46a6-a715-cf632414f52c
+		sourceLineageTag: App_RightSidePhotoLink
+		summarizeBy: none
+		sourceColumn: App_RightSidePhotoLink
+
+		annotation SummarizationSetBy = Automatic
+
+	column AuditVisitID
+		dataType: string
+		lineageTag: 3516a92c-d6cd-4fa8-ab9a-3cc9664d779a
+		sourceLineageTag: AuditVisitID
+		summarizeBy: none
+		sourceColumn: AuditVisitID
+
+		annotation SummarizationSetBy = Automatic
+
+	column LatestAuditInputID
+		dataType: int64
+		formatString: 0
+		lineageTag: a047e11f-e616-4fc9-b5d9-efb5143282e0
+		sourceLineageTag: LatestAuditInputID
+		summarizeBy: count
+		sourceColumn: LatestAuditInputID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Audit_Status
+		dataType: string
+		lineageTag: c013cfc5-43ab-4c75-923c-9734fc840d0a
+		sourceLineageTag: Audit_Status
+		summarizeBy: none
+		sourceColumn: Audit_Status
+
+		annotation SummarizationSetBy = Automatic
+
+	column Audit_VisibilityAvailable
+		dataType: string
+		lineageTag: 16dad223-6778-40af-9e61-fe459c8b4ecb
+		sourceLineageTag: Audit_VisibilityAvailable
+		summarizeBy: none
+		sourceColumn: Audit_VisibilityAvailable
+
+		annotation SummarizationSetBy = Automatic
+
+	column Audit_Secondary_Visibility_Available
+		dataType: string
+		lineageTag: 255a85c6-6787-4012-b93f-a1b804c70b7a
+		sourceLineageTag: Audit_Secondary_Visibility_Available
+		summarizeBy: none
+		sourceColumn: Audit_Secondary_Visibility_Available
+
+		annotation SummarizationSetBy = Automatic
+
+	column Audit_Near_Category
+		dataType: string
+		lineageTag: 26de8518-dd57-4c08-a9c0-a4ed2fefc29d
+		sourceLineageTag: Audit_Near_Category
+		summarizeBy: none
+		sourceColumn: Audit_Near_Category
+
+		annotation SummarizationSetBy = Automatic
+
+	column Audit_Asset_POSM_Available
+		dataType: string
+		lineageTag: 5f33aa15-b49d-4e73-8fbf-8348de899445
+		sourceLineageTag: Audit_Asset_POSM_Available
+		summarizeBy: none
+		sourceColumn: Audit_Asset_POSM_Available
+
+		annotation SummarizationSetBy = Automatic
+
+	column Audit_Is_Asset_Available
+		dataType: string
+		lineageTag: d44e923e-f560-4d3a-a7c5-6c69527543da
+		sourceLineageTag: Audit_Is_Asset_Available
+		summarizeBy: none
+		sourceColumn: Audit_Is_Asset_Available
+
+		annotation SummarizationSetBy = Automatic
+
+	column Audit_Stock_Available
+		dataType: string
+		lineageTag: 7b8645ee-8e06-43ff-b7e0-b378f767f712
+		sourceLineageTag: Audit_Stock_Available
+		summarizeBy: none
+		sourceColumn: Audit_Stock_Available
+
+		annotation SummarizationSetBy = Automatic
+
+	column Audit_Select_Reason
+		dataType: string
+		lineageTag: 749ce8ef-ccce-4b7d-b72c-8a4dabdd17cd
+		sourceLineageTag: Audit_Select_Reason
+		summarizeBy: none
+		sourceColumn: Audit_Select_Reason
+
+		annotation SummarizationSetBy = Automatic
+
+	column Audit_Visibility_Condition
+		dataType: string
+		lineageTag: 905f1f09-1414-4afe-8665-8463d4bc5f80
+		sourceLineageTag: Audit_Visibility_Condition
+		summarizeBy: none
+		sourceColumn: Audit_Visibility_Condition
+
+		annotation SummarizationSetBy = Automatic
+
+	column Audit_Others
+		dataType: string
+		lineageTag: e98c95ff-1e78-4741-9c5d-a9cfa8b3dce0
+		sourceLineageTag: Audit_Others
+		summarizeBy: none
+		sourceColumn: Audit_Others
+
+		annotation SummarizationSetBy = Automatic
+
+	column Audit_Max_Response_Points
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: d9d15a19-d108-49dc-9cf6-89d5039efcfd
+		sourceLineageTag: Audit_Max_Response_Points
+		summarizeBy: sum
+		sourceColumn: Audit_Max_Response_Points
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column Audit_CloseUpPhotoLink
+		dataType: string
+		lineageTag: 78fceacf-afca-429e-8705-d9aab3ac4711
+		sourceLineageTag: Audit_CloseUpPhotoLink
+		summarizeBy: none
+		sourceColumn: Audit_CloseUpPhotoLink
+
+		annotation SummarizationSetBy = Automatic
+
+	column Audit_LeftSidePhotoLink
+		dataType: string
+		lineageTag: 106bac55-194e-4412-95b7-26b56c5fab2d
+		sourceLineageTag: Audit_LeftSidePhotoLink
+		summarizeBy: none
+		sourceColumn: Audit_LeftSidePhotoLink
+
+		annotation SummarizationSetBy = Automatic
+
+	column Audit_RightSidePhotoLink
+		dataType: string
+		lineageTag: 1b3f6355-d0a3-4c2c-a3ca-efed5de9d2cf
+		sourceLineageTag: Audit_RightSidePhotoLink
+		summarizeBy: none
+		sourceColumn: Audit_RightSidePhotoLink
+
+		annotation SummarizationSetBy = Automatic
+
+	column AuditedDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 0bf255ea-0f54-43b2-9a53-f92f62b31b1e
+		sourceLineageTag: AuditedDate
+		summarizeBy: none
+		sourceColumn: AuditedDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column AppRecordFound
+		dataType: string
+		lineageTag: 59dec499-c79a-4d71-9969-fd199577ff7c
+		sourceLineageTag: AppRecordFound
+		summarizeBy: none
+		sourceColumn: AppRecordFound
+
+		annotation SummarizationSetBy = Automatic
+
+	column AuditRecordFound
+		dataType: string
+		lineageTag: 590e81cd-a27d-4eb2-8e4b-6165b85303de
+		sourceLineageTag: AuditRecordFound
+		summarizeBy: none
+		sourceColumn: AuditRecordFound
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearMonthStoreKey
+		dataType: string
+		lineageTag: 86fa3826-914c-4cbb-a1b0-ac072bc15ca1
+		sourceLineageTag: YearMonthStoreKey
+		summarizeBy: none
+		sourceColumn: YearMonthStoreKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearMonthUserKey
+		dataType: string
+		lineageTag: b968f63a-6ba6-44c4-9576-74ddd1dfe397
+		sourceLineageTag: YearMonthUserKey
+		summarizeBy: none
+		sourceColumn: YearMonthUserKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearMonthStorePOSMKey
+		dataType: string
+		lineageTag: c36b023c-c8ea-47d2-b87e-964cda2bf196
+		sourceLineageTag: YearMonthStorePOSMKey
+		summarizeBy: none
+		sourceColumn: YearMonthStorePOSMKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column DateUserStorePOSMKey
+		dataType: string
+		lineageTag: b3916a61-eb60-4995-827c-d0b127f85323
+		sourceLineageTag: DateUserStorePOSMKey
+		summarizeBy: none
+		sourceColumn: DateUserStorePOSMKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column gold_load_ts
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 6d5cac14-0b8d-4f3f-b595-9a76571b6124
+		sourceLineageTag: gold_load_ts
+		summarizeBy: none
+		sourceColumn: gold_load_ts
+
+		annotation SummarizationSetBy = Automatic
+
+	partition gold_paidvisibility = entity
+		mode: directLake
+		source
+			entityName: gold_paidvisibility
+			schemaName: dbo
+			expressionSource: 'DirectLake - Himalaya_LH'
+

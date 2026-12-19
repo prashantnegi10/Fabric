@@ -1,0 +1,105 @@
+relationship b4eea6d4-835a-9173-726b-797360e4805a
+	crossFilteringBehavior: bothDirections
+	fromColumn: bronze_usermaster.MonthYearUserKey
+	toColumn: gold_userattendance.MonthYearUserKey
+
+relationship 8d1fadf0-8d26-eabb-622f-55e1623abd67
+	fromColumn: gold_coverage.MonthYearUserKey
+	toColumn: bronze_usermaster.MonthYearUserKey
+
+relationship adf11241-52de-04f4-7bf9-b54ea9a92fe5
+	fromColumn: slv_userattendance.MonthYearUserKey
+	toColumn: bronze_usermaster.MonthYearUserKey
+
+relationship c3cc48e7-f675-c3e9-d02d-d9388138733c
+	fromColumn: gold_freevisibility.MonthYearUserKey
+	toColumn: bronze_usermaster.MonthYearUserKey
+
+relationship 4e1496f8-b3be-8117-65e5-fa06775c8b74
+	fromColumn: gold_msl.YearMonthUserKey
+	toColumn: bronze_usermaster.MonthYearUserKey
+
+relationship 04fc5dbf-0f61-30cb-1deb-0938f0e03a68
+	fromColumn: gold_paidvisibility.YearMonthUserKey
+	toColumn: bronze_usermaster.MonthYearUserKey
+
+relationship dbcdf8ff-df03-9db0-e0d7-c423f2fbb9bf
+	fromColumn: gold_sos.MonthYearUserKey
+	toColumn: bronze_usermaster.MonthYearUserKey
+
+relationship dbae0ebb-06ec-c93c-d6c0-753a916e845a
+	fromColumn: gold_sos.MonthYearStoreKey
+	toColumn: bronze_storemaster.MonthYearStoreKey
+
+relationship 685fc625-e08a-21cb-2740-3b79769c5d14
+	fromColumn: gold_paidvisibility.YearMonthStoreKey
+	toColumn: bronze_storemaster.MonthYearStoreKey
+
+relationship 2537f255-cb36-7b31-caf6-604c5934c5fb
+	fromColumn: gold_msl.YearMonthStoreKey
+	toColumn: bronze_storemaster.MonthYearStoreKey
+
+relationship c2edf3fa-09fc-8c6e-e4a9-cb85835d1f5d
+	fromColumn: gold_freevisibility.MonthYearStoreKey
+	toColumn: bronze_storemaster.MonthYearStoreKey
+
+relationship 76927909-c2d7-33db-f1c5-a73146587849
+	fromColumn: gold_coverage.MonthYearStoreKey
+	toColumn: bronze_storemaster.MonthYearStoreKey
+
+relationship 9c25028b-562b-6fed-0968-3783487747e4
+	fromColumn: gold_msl.YearMonthProductKey
+	toColumn: bronze_productmaster.YearMonthProductKey
+
+relationship gold_coverage_VisitDate_Calendar_Date
+	fromColumn: gold_coverage.VisitDate
+	toColumn: Calendar.Date
+
+relationship gold_msl_VisitDate_Calendar_Date
+	fromColumn: gold_msl.VisitDate
+	toColumn: Calendar.Date
+
+relationship gold_sos_VisitDate_Calendar_Date
+	fromColumn: gold_sos.VisitDate
+	toColumn: Calendar.Date
+
+relationship gold_paidvisibility_VisitDate_Calendar_Date
+	fromColumn: gold_paidvisibility.VisitDate
+	toColumn: Calendar.Date
+
+relationship gold_freevisibility_VisitDateTime_Calendar_Date
+	isActive: false
+	joinOnDateBehavior: datePartOnly
+	fromColumn: gold_freevisibility.VisitDateTime
+	toColumn: Calendar.Date
+
+relationship 'slv_userattendance_Date_Calendar_Att Date Key'
+	fromColumn: slv_userattendance.Date
+	toColumn: Calendar.'Att Date Key'
+
+relationship 'bronze_storemaster_Region_Store Region_Region'
+	fromColumn: bronze_storemaster.Region
+	toColumn: 'Store Region'.Region
+
+relationship 'bronze_usermaster_Region_User Region_Region'
+	fromColumn: bronze_usermaster.Region
+	toColumn: 'User Region'.Region
+
+relationship bronze_paidmaster_YearMonthStoreKey_bronze_storemaster_MonthYearStoreKey
+	fromColumn: bronze_paidmaster.YearMonthStoreKey
+	toColumn: bronze_storemaster.MonthYearStoreKey
+
+relationship 'bronze_storemaster_Chain_Chain Map_Chain'
+	fromColumn: bronze_storemaster.Chain
+	toColumn: 'Chain Map'.Chain
+
+relationship 'Store Region_Region Group_Store Region Pick_Region Group'
+	toCardinality: many
+	fromColumn: 'Store Region'.'Region Group'
+	toColumn: 'Store Region Pick'.'Region Group'
+
+relationship 'User Region_Region Group_User Region Pick_Region Group'
+	toCardinality: many
+	fromColumn: 'User Region'.'Region Group'
+	toColumn: 'User Region Pick'.'Region Group'
+

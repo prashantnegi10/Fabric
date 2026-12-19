@@ -1,0 +1,14 @@
+table 'Store Region'
+
+	column Region
+		isNameInferred
+		sourceColumn: [Region]
+
+	column 'Region Group'
+		isNameInferred
+		sourceColumn: [Region Group]
+
+	partition 'Store Region' = calculated
+		mode: import
+		source = DATATABLE("Region", STRING, "Region Group", STRING, {{"North-1","North"},{"North-2","North"},{"North-3","North"},{"South-1","South"},{"South-2","South"},{"South-3","South"},{"East-1","East"},{"East-2","East"},{"West-1","West"},{"West-2","West"},{"West-3","West"}})
+

@@ -1,0 +1,164 @@
+table bronze_productmaster
+	lineageTag: 4c504318-19b9-4b45-a997-3ad007d6be2d
+	sourceLineageTag: [dbo].[bronze_productmaster]
+
+	column Month
+		dataType: string
+		lineageTag: d712b0d2-a7c0-4b21-baab-0648b6c3ce15
+		sourceLineageTag: Month
+		summarizeBy: none
+		sourceColumn: Month
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		dataType: string
+		lineageTag: 05e54791-3711-4785-b626-bef9dc9f1c9f
+		sourceLineageTag: Year
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column Company
+		dataType: string
+		lineageTag: cfa7bf23-9b1a-48eb-9e89-21fef5a3fc2d
+		sourceLineageTag: Company
+		summarizeBy: none
+		sourceColumn: Company
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Category Code'
+		dataType: string
+		lineageTag: 855fb823-650a-4299-b259-f9259a1e4747
+		sourceLineageTag: Category Code
+		summarizeBy: none
+		sourceColumn: Category Code
+
+		annotation SummarizationSetBy = Automatic
+
+	column Category
+		dataType: string
+		lineageTag: a81aad49-e241-4270-8dbb-57ca93f9add9
+		sourceLineageTag: Category
+		summarizeBy: none
+		sourceColumn: Category
+
+		annotation SummarizationSetBy = Automatic
+
+	column SubCategory
+		dataType: string
+		lineageTag: 854dd1f6-0642-4dd6-98c5-a04e2b9b1ca1
+		sourceLineageTag: SubCategory
+		summarizeBy: none
+		sourceColumn: SubCategory
+
+		annotation SummarizationSetBy = Automatic
+
+	column Brand
+		dataType: string
+		lineageTag: 95a052bc-fbfd-49d9-99ae-d9f03cd534ed
+		sourceLineageTag: Brand
+		summarizeBy: none
+		sourceColumn: Brand
+
+		annotation SummarizationSetBy = Automatic
+
+	column SubBrand
+		dataType: string
+		lineageTag: 49f035f5-baed-4ab0-b305-ac59a3b58735
+		sourceLineageTag: SubBrand
+		summarizeBy: none
+		sourceColumn: SubBrand
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Client ProductCode'
+		dataType: string
+		lineageTag: 0cdcf682-1410-4f7c-ba5c-ed260f199c67
+		sourceLineageTag: Client ProductCode
+		summarizeBy: none
+		sourceColumn: Client ProductCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'LIS ProductCode'
+		dataType: string
+		lineageTag: 5d0b1452-38c0-4328-9fac-d1f406130451
+		sourceLineageTag: LIS ProductCode
+		summarizeBy: none
+		sourceColumn: LIS ProductCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column ProductName
+		dataType: string
+		lineageTag: ee2b28df-1699-43e1-8ed9-877377fdbfdd
+		sourceLineageTag: ProductName
+		summarizeBy: none
+		sourceColumn: ProductName
+
+		annotation SummarizationSetBy = Automatic
+
+	column MRP
+		dataType: string
+		lineageTag: 7106925a-6c6c-4a55-83f6-8707403619cf
+		sourceLineageTag: MRP
+		summarizeBy: none
+		sourceColumn: MRP
+
+		annotation SummarizationSetBy = Automatic
+
+	column ProductNetWgt
+		dataType: string
+		lineageTag: 6035491a-6696-4361-b722-ac8aa2922716
+		sourceLineageTag: ProductNetWgt
+		summarizeBy: none
+		sourceColumn: ProductNetWgt
+
+		annotation SummarizationSetBy = Automatic
+
+	column Variant
+		dataType: string
+		lineageTag: 5a5f25f3-839a-4d2c-975d-93b288d9e01f
+		sourceLineageTag: Variant
+		summarizeBy: none
+		sourceColumn: Variant
+
+		annotation SummarizationSetBy = Automatic
+
+	column PackType
+		dataType: string
+		lineageTag: 464258aa-e5db-47d8-af08-b1ca6b87802d
+		sourceLineageTag: PackType
+		summarizeBy: none
+		sourceColumn: PackType
+
+		annotation SummarizationSetBy = Automatic
+
+	column PackName
+		dataType: string
+		lineageTag: 0e65867d-14c4-49d1-b336-bdf777356b6e
+		sourceLineageTag: PackName
+		summarizeBy: none
+		sourceColumn: PackName
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearMonthProductKey
+		dataType: string
+		lineageTag: 3e2ecf3c-4502-43c0-a3a4-4b04061376a9
+		sourceLineageTag: YearMonthProductKey
+		summarizeBy: none
+		sourceColumn: YearMonthProductKey
+
+		annotation SummarizationSetBy = Automatic
+
+	partition bronze_productmaster = entity
+		mode: directLake
+		source
+			entityName: bronze_productmaster
+			schemaName: dbo
+			expressionSource: 'DirectLake - Himalaya_LH'
+

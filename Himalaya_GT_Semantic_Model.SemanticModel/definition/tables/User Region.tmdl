@@ -1,0 +1,14 @@
+table 'User Region'
+
+	column Region
+		isNameInferred
+		sourceColumn: [Region]
+
+	column 'Region Group'
+		isNameInferred
+		sourceColumn: [Region Group]
+
+	partition 'User Region' = calculated
+		mode: import
+		source = DATATABLE("Region", STRING, "Region Group", STRING, {{"North-1","North"},{"North-2","North"},{"North-3","North"},{"South","South"},{"South-1","South"},{"South-2","South"},{"South-3","South"},{"South 1","South"},{"South 2","South"},{"South 3","South"},{"East-1","East"},{"East-2","East"},{"West","West"},{"West-1","West"},{"West -1","West"},{"West-2","West"},{"West-3","West"},{"West One","West"},{"North","North"},{"East","East"},{"East-3","East"},{"North 1","North"},{"North 2","North"},{"East 1","East"},{"East 2","East"},{"West 1","West"},{"West 2","West"},{"West Two","West"},{"North One","North"},{"South One","South"},{"East One","East"}})
+

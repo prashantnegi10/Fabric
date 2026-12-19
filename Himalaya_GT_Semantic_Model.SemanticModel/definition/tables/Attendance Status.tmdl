@@ -1,0 +1,14 @@
+table 'Attendance Status'
+
+	column Status
+		isNameInferred
+		sourceColumn: [Status]
+
+	column Order
+		isNameInferred
+		sourceColumn: [Order]
+
+	partition 'Attendance Status' = calculated
+		mode: import
+		source = DATATABLE("Status", STRING, "Order", INTEGER, {{"Present",1},{"Absent",2},{"Leave",3},{"Week Off",4},{"Holiday",5},{"Compensatory Off",6},{"Meeting",7}})
+

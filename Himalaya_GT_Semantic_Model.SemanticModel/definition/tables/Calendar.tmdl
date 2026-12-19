@@ -1,0 +1,59 @@
+table Calendar
+
+	column Date
+		isNameInferred
+		sourceColumn: [Date]
+
+	column Year
+		isNameInferred
+		sourceColumn: [Year]
+
+	column 'Month Number'
+		isNameInferred
+		sourceColumn: [Month Number]
+
+	column 'Month Name'
+		isNameInferred
+		sourceColumn: [Month Name]
+
+	column 'Short Month'
+		isNameInferred
+		sourceColumn: [Short Month]
+
+	column 'Month Year'
+		isNameInferred
+		sourceColumn: [Month Year]
+		sortByColumn: 'Year Month'
+
+	column 'Year Month'
+		isNameInferred
+		sourceColumn: [Year Month]
+
+	column Day
+		isNameInferred
+		sourceColumn: [Day]
+
+	column 'Day Name'
+		isNameInferred
+		sourceColumn: [Day Name]
+
+	column 'Week Number'
+		isNameInferred
+		sourceColumn: [Week Number]
+
+	column 'Month Text'
+		isNameInferred
+		sourceColumn: [Month Text]
+
+	column 'Year Text'
+		isNameInferred
+		sourceColumn: [Year Text]
+
+	column 'Att Date Key'
+		isNameInferred
+		sourceColumn: [Att Date Key]
+
+	partition Calendar = calculated
+		mode: import
+		source = VAR _istToday = INT ( UTCNOW () + 5.5 / 24 ) VAR d = CALENDAR(DATE(2026,4,1), MIN(DATE(2027,3,31), _istToday - 1)) RETURN ADDCOLUMNS(d, "Year", YEAR([Date]), "Month Number", MONTH([Date]), "Month Name", FORMAT([Date],"MMMM"), "Short Month", FORMAT([Date],"MMM"), "Month Year", FORMAT([Date],"MMM-YY"), "Year Month", YEAR([Date])*100+MONTH([Date]), "Day", DAY([Date]), "Day Name", FORMAT([Date],"ddd"), "Week Number", WEEKNUM([Date],2), "Month Text", FORMAT(MONTH([Date]),"0"), "Year Text", FORMAT(YEAR([Date]),"0"), "Att Date Key", FORMAT([Date],"dd-MM-yyyy") & " 00:00:00")
+

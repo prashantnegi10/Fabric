@@ -1,0 +1,220 @@
+table gold_coverage
+	lineageTag: 99674169-f9b8-4ac9-8c1f-dc00a8492fc9
+	sourceLineageTag: [dbo].[gold_coverage]
+
+	column EmpUserID
+		dataType: string
+		lineageTag: cd0e04c9-8316-4d61-ac99-9291fbe68ea7
+		sourceLineageTag: EmpUserID
+		summarizeBy: none
+		sourceColumn: EmpUserID
+
+		annotation SummarizationSetBy = Automatic
+
+	column EmployeeName
+		dataType: string
+		lineageTag: 96012505-610f-468c-9988-779bd1f3d436
+		sourceLineageTag: EmployeeName
+		summarizeBy: none
+		sourceColumn: EmployeeName
+
+		annotation SummarizationSetBy = Automatic
+
+	column StoreCode
+		dataType: string
+		lineageTag: 8180d38a-83e3-47b7-b519-0bc4640abb80
+		sourceLineageTag: StoreCode
+		summarizeBy: none
+		sourceColumn: StoreCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column StoreName
+		dataType: string
+		lineageTag: 727b00cb-53c9-4ca6-87c1-ed05b79b5a63
+		sourceLineageTag: StoreName
+		summarizeBy: none
+		sourceColumn: StoreName
+
+		annotation SummarizationSetBy = Automatic
+
+	column VisitDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 0eeb1880-5d06-47ff-affa-88f2c3c00697
+		sourceLineageTag: VisitDate
+		summarizeBy: none
+		sourceColumn: VisitDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column StartTime
+		dataType: string
+		lineageTag: 8bea1474-3815-4d77-a3a0-ab6a4cf11f33
+		sourceLineageTag: StartTime
+		summarizeBy: none
+		sourceColumn: StartTime
+
+		annotation SummarizationSetBy = Automatic
+
+	column EndTime
+		dataType: string
+		lineageTag: 679ec9df-6bd9-4e6e-afba-a6b9c4de315c
+		sourceLineageTag: EndTime
+		summarizeBy: none
+		sourceColumn: EndTime
+
+		annotation SummarizationSetBy = Automatic
+
+	column NoOfWorkingHrs
+		dataType: string
+		lineageTag: b5ed58c1-691a-4392-92a8-5d2176fd6f99
+		sourceLineageTag: NoOfWorkingHrs
+		summarizeBy: none
+		sourceColumn: NoOfWorkingHrs
+
+		annotation SummarizationSetBy = Automatic
+
+	column Covered
+		dataType: string
+		lineageTag: 02c5c85e-2170-4241-96fa-685e20452a8e
+		sourceLineageTag: Covered
+		summarizeBy: none
+		sourceColumn: Covered
+
+		annotation SummarizationSetBy = Automatic
+
+	column Merchandised
+		dataType: string
+		lineageTag: 29c306b3-08e4-46fa-b02d-be95922f6812
+		sourceLineageTag: Merchandised
+		summarizeBy: none
+		sourceColumn: Merchandised
+
+		annotation SummarizationSetBy = Automatic
+
+	column NoPermissionReason
+		dataType: string
+		lineageTag: 53863bc8-fd7c-484d-b04e-bda3b01abe84
+		sourceLineageTag: NoPermissionReason
+		summarizeBy: none
+		sourceColumn: NoPermissionReason
+
+		annotation SummarizationSetBy = Automatic
+
+	column PJPType
+		dataType: string
+		lineageTag: c4f6fbee-e483-494e-a052-f058d43369b7
+		sourceLineageTag: PJPType
+		summarizeBy: none
+		sourceColumn: PJPType
+
+		annotation SummarizationSetBy = Automatic
+
+	column Region
+		dataType: string
+		lineageTag: 8ca85376-57db-4dcf-bc39-36e8bbb5c078
+		sourceLineageTag: Region
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = Automatic
+
+	column State
+		dataType: string
+		lineageTag: e4f6639a-5794-49e9-9492-2eca1e891a55
+		sourceLineageTag: State
+		summarizeBy: none
+		sourceColumn: State
+
+		annotation SummarizationSetBy = Automatic
+
+	column City
+		dataType: string
+		lineageTag: 4b402543-e5e9-4497-8ec5-9e8818aaa99d
+		sourceLineageTag: City
+		summarizeBy: none
+		sourceColumn: City
+
+		annotation SummarizationSetBy = Automatic
+
+	column ChainCode
+		dataType: string
+		lineageTag: 1ab7ff43-4285-4a0b-8cfa-81eff59622b5
+		sourceLineageTag: ChainCode
+		summarizeBy: none
+		sourceColumn: ChainCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column ClientStoreCode
+		dataType: string
+		lineageTag: a6d630be-0ea2-446d-b749-54d0ddc25cfe
+		sourceLineageTag: ClientStoreCode
+		summarizeBy: none
+		sourceColumn: ClientStoreCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column SupervisorCode
+		dataType: string
+		lineageTag: 5ae12312-70af-42ea-95d8-351e5278a7f2
+		sourceLineageTag: SupervisorCode
+		summarizeBy: none
+		sourceColumn: SupervisorCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column ASMCode
+		dataType: string
+		lineageTag: 651feca0-9cbb-420e-bef8-fcbb35fa1b2f
+		sourceLineageTag: ASMCode
+		summarizeBy: none
+		sourceColumn: ASMCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column SOCode
+		dataType: string
+		lineageTag: 93489301-f231-47f0-96bd-e93ed7c357ad
+		sourceLineageTag: SOCode
+		summarizeBy: none
+		sourceColumn: SOCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column gold_load_ts
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 62fb2a15-6859-46c0-88e7-8066c4fc9839
+		sourceLineageTag: gold_load_ts
+		summarizeBy: none
+		sourceColumn: gold_load_ts
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthYearStoreKey
+		dataType: string
+		lineageTag: 9229b80b-875d-4479-8ecc-462a1317c834
+		sourceLineageTag: MonthYearStoreKey
+		summarizeBy: none
+		sourceColumn: MonthYearStoreKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthYearUserKey
+		dataType: string
+		lineageTag: c84d9d44-6dc6-4e9b-98f1-3cb012ad7ffa
+		sourceLineageTag: MonthYearUserKey
+		summarizeBy: none
+		sourceColumn: MonthYearUserKey
+
+		annotation SummarizationSetBy = Automatic
+
+	partition gold_coverage = entity
+		mode: directLake
+		source
+			entityName: gold_coverage
+			schemaName: dbo
+			expressionSource: 'DirectLake - Himalaya_LH'
+

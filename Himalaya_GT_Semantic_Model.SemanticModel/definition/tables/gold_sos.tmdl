@@ -1,0 +1,311 @@
+table gold_sos
+	lineageTag: 63ce4ac3-56c7-4f1d-9503-91a93c5f8060
+	sourceLineageTag: [dbo].[gold_sos]
+
+	column VisitID
+		dataType: string
+		lineageTag: b399c6ab-d030-4478-b331-1f85e96d62e3
+		sourceLineageTag: VisitID
+		summarizeBy: none
+		sourceColumn: VisitID
+
+		annotation SummarizationSetBy = Automatic
+
+	column VisitDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: bb1a0d15-28ff-4b2e-96df-53a1fb754307
+		sourceLineageTag: VisitDate
+		summarizeBy: none
+		sourceColumn: VisitDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column UserName
+		dataType: string
+		lineageTag: 1b337966-7cac-4786-a47c-19c668102f3b
+		sourceLineageTag: UserName
+		summarizeBy: none
+		sourceColumn: UserName
+
+		annotation SummarizationSetBy = Automatic
+
+	column LISStoreCode
+		dataType: string
+		lineageTag: e823c045-11a4-489f-ade9-43b00801cd74
+		sourceLineageTag: LISStoreCode
+		summarizeBy: none
+		sourceColumn: LISStoreCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column CategoryTrackingName
+		dataType: string
+		lineageTag: fda7ee95-859d-40f8-84ec-cb2d4d3f696a
+		sourceLineageTag: CategoryTrackingName
+		summarizeBy: none
+		sourceColumn: CategoryTrackingName
+
+		annotation SummarizationSetBy = Automatic
+
+	column CategoryTrackingCode
+		dataType: string
+		lineageTag: 20d7742b-8a9d-413b-a902-f25595950eee
+		sourceLineageTag: CategoryTrackingCode
+		summarizeBy: none
+		sourceColumn: CategoryTrackingCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column CategoryProductCode
+		dataType: string
+		lineageTag: 6eb5fd3d-8da9-4313-8d32-d7b56c5cda48
+		sourceLineageTag: CategoryProductCode
+		summarizeBy: none
+		sourceColumn: CategoryProductCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column CategoryProductName
+		dataType: string
+		lineageTag: 88935684-72d7-4bca-aa47-f14389cf3451
+		sourceLineageTag: CategoryProductName
+		summarizeBy: none
+		sourceColumn: CategoryProductName
+
+		annotation SummarizationSetBy = Automatic
+
+	column IsCategoryAvailable
+		dataType: string
+		lineageTag: d249af99-9c45-4394-8040-d1e03e4d6ec2
+		sourceLineageTag: IsCategoryAvailable
+		summarizeBy: none
+		sourceColumn: IsCategoryAvailable
+
+		annotation SummarizationSetBy = Automatic
+
+	column ReasonforNonavailability
+		dataType: string
+		lineageTag: d6ceec3a-74a9-4d2b-902c-f638cbb6b67f
+		sourceLineageTag: ReasonforNonavailability
+		summarizeBy: none
+		sourceColumn: ReasonforNonavailability
+
+		annotation SummarizationSetBy = Automatic
+
+	column Facings
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: bb7381d5-b24e-499b-a970-4f700c0e817c
+		sourceLineageTag: Facings
+		summarizeBy: sum
+		sourceColumn: Facings
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column TotalFacings
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: 55bab074-0003-4d0c-8007-fd222b76f0ca
+		sourceLineageTag: TotalFacings
+		summarizeBy: sum
+		sourceColumn: TotalFacings
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column AuditStatus
+		dataType: string
+		lineageTag: 47e44518-a7c5-440b-b7c2-1323f7a0dedd
+		sourceLineageTag: AuditStatus
+		summarizeBy: none
+		sourceColumn: AuditStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column ImageLink1
+		dataType: string
+		lineageTag: a4330d21-358a-479e-b942-9349dbc1b427
+		sourceLineageTag: ImageLink1
+		summarizeBy: none
+		sourceColumn: ImageLink1
+
+		annotation SummarizationSetBy = Automatic
+
+	column ImageLink2
+		dataType: string
+		lineageTag: 9ea4fb36-bd9a-400f-b8e6-cd834f74c7a0
+		sourceLineageTag: ImageLink2
+		summarizeBy: none
+		sourceColumn: ImageLink2
+
+		annotation SummarizationSetBy = Automatic
+
+	column SOS_Target
+		dataType: string
+		lineageTag: b02ad0ad-e1df-480d-849a-4147e784ee1e
+		sourceLineageTag: SOS_Target
+		summarizeBy: none
+		sourceColumn: SOS_Target
+
+		annotation SummarizationSetBy = Automatic
+
+	column Facing_Updated
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: a1812187-eaa7-4b19-b5c3-88f250ac9dca
+		sourceLineageTag: Facing_Updated
+		summarizeBy: sum
+		sourceColumn: Facing_Updated
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column Total_Updated
+		dataType: double
+		lineageTag: c9156ee8-525d-470f-af8c-c85bc19df840
+		sourceLineageTag: Total_Updated
+		summarizeBy: sum
+		sourceColumn: Total_Updated
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column Image_Updated
+		dataType: string
+		lineageTag: c7012a96-098c-43f2-9820-5c2f51b9fb07
+		sourceLineageTag: Image_Updated
+		summarizeBy: none
+		sourceColumn: Image_Updated
+
+		annotation SummarizationSetBy = Automatic
+
+	column AnnotatedImage_Updated
+		dataType: string
+		lineageTag: b05ae23e-f7bc-4da0-b82a-2237d985cb52
+		sourceLineageTag: AnnotatedImage_Updated
+		summarizeBy: none
+		sourceColumn: AnnotatedImage_Updated
+
+		annotation SummarizationSetBy = Automatic
+
+	column SelfFacingsDetected
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: d488fc78-e6db-4c66-931b-df5176cfdd5a
+		sourceLineageTag: SelfFacingsDetected
+		summarizeBy: sum
+		sourceColumn: SelfFacingsDetected
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column CompetitionFacingsDetected
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: bdf4ef1f-ced0-4a62-be41-b91f54055f8b
+		sourceLineageTag: CompetitionFacingsDetected
+		summarizeBy: sum
+		sourceColumn: CompetitionFacingsDetected
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: a2d8e50b-3813-42a3-990e-5c338a28a1b7
+		sourceLineageTag: Year
+		summarizeBy: sum
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		dataType: int64
+		formatString: 0
+		lineageTag: 6c1488cf-63a0-4f4f-bd8d-12ba00b573d0
+		sourceLineageTag: Month
+		summarizeBy: sum
+		sourceColumn: Month
+
+		annotation SummarizationSetBy = Automatic
+
+	column ChainCode
+		dataType: string
+		lineageTag: b848bd5d-fc70-4bf2-9f29-7c83e8655bc5
+		sourceLineageTag: ChainCode
+		summarizeBy: none
+		sourceColumn: ChainCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column ChainName
+		dataType: string
+		lineageTag: 1f81aa4c-d3ff-4a5d-8b1d-d79362b91feb
+		sourceLineageTag: ChainName
+		summarizeBy: none
+		sourceColumn: ChainName
+
+		annotation SummarizationSetBy = Automatic
+
+	column Region
+		dataType: string
+		lineageTag: 424a6db8-b211-4f48-a486-9b23f18019f6
+		sourceLineageTag: Region
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = Automatic
+
+	column DataSource
+		dataType: string
+		lineageTag: 5351aae0-ae2b-4c59-9e98-74a5fb1b9903
+		sourceLineageTag: DataSource
+		summarizeBy: none
+		sourceColumn: DataSource
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthYearStoreKey
+		dataType: string
+		lineageTag: 6abdec02-006d-494f-9b5d-18aa3bc53b29
+		sourceLineageTag: MonthYearStoreKey
+		summarizeBy: none
+		sourceColumn: MonthYearStoreKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthYearUserKey
+		dataType: string
+		lineageTag: a869ca73-f968-4573-ab70-9c31dbcf41cb
+		sourceLineageTag: MonthYearUserKey
+		summarizeBy: none
+		sourceColumn: MonthYearUserKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column gold_load_ts
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 49bf3018-580c-4285-8de0-703913860683
+		sourceLineageTag: gold_load_ts
+		summarizeBy: none
+		sourceColumn: gold_load_ts
+
+		annotation SummarizationSetBy = Automatic
+
+	partition gold_sos = entity
+		mode: directLake
+		source
+			entityName: gold_sos
+			schemaName: dbo
+			expressionSource: 'DirectLake - Himalaya_LH'
+

@@ -1,0 +1,567 @@
+table gold_userattendance
+	lineageTag: 41722225-8839-4ed2-a3cd-fbd5a797176d
+	sourceLineageTag: [dbo].[gold_userattendance]
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: a8a1e2f4-a74a-4dab-af64-a8763c8a5340
+		sourceLineageTag: Year
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		dataType: int64
+		formatString: 0
+		lineageTag: 1a218c9f-ae4f-4a3f-bc06-a6452fdde7f9
+		sourceLineageTag: Month
+		summarizeBy: none
+		sourceColumn: Month
+
+		annotation SummarizationSetBy = Automatic
+
+	column UserName
+		dataType: string
+		lineageTag: 3a9ab4aa-c68a-4452-a413-3ff07cfc785a
+		sourceLineageTag: UserName
+		summarizeBy: none
+		sourceColumn: UserName
+
+		annotation SummarizationSetBy = Automatic
+
+	column EmployeeId
+		dataType: string
+		lineageTag: 4520c71f-7d25-4bf6-bebb-5b22807fd824
+		sourceLineageTag: EmployeeId
+		summarizeBy: none
+		sourceColumn: EmployeeId
+
+		annotation SummarizationSetBy = Automatic
+
+	column FullName
+		dataType: string
+		lineageTag: 99f7b6e9-d2b4-4cb4-890b-7762827efaac
+		sourceLineageTag: FullName
+		summarizeBy: none
+		sourceColumn: FullName
+
+		annotation SummarizationSetBy = Automatic
+
+	column Designation
+		dataType: string
+		lineageTag: db349223-49cd-4694-bbcb-4ae30cdee116
+		sourceLineageTag: Designation
+		summarizeBy: none
+		sourceColumn: Designation
+
+		annotation SummarizationSetBy = Automatic
+
+	column Region
+		dataType: string
+		lineageTag: 58f725ad-d04d-446d-a74e-a75b435edb93
+		sourceLineageTag: Region
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = Automatic
+
+	column State
+		dataType: string
+		lineageTag: 74f07cf2-282f-438b-bc75-29dab46d0921
+		sourceLineageTag: State
+		summarizeBy: none
+		sourceColumn: State
+
+		annotation SummarizationSetBy = Automatic
+
+	column City
+		dataType: string
+		lineageTag: 6bc69784-31f5-47f5-bdb3-512144eca59f
+		sourceLineageTag: City
+		summarizeBy: none
+		sourceColumn: City
+
+		annotation SummarizationSetBy = Automatic
+
+	column RSMCode
+		dataType: string
+		lineageTag: 333a5c20-ef6b-4e48-9ff8-6c4dee3cbe31
+		sourceLineageTag: RSMCode
+		summarizeBy: none
+		sourceColumn: RSMCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column BranchCode
+		dataType: string
+		lineageTag: 072194c7-634e-455e-a5ce-7a93cbf70cc6
+		sourceLineageTag: BranchCode
+		summarizeBy: none
+		sourceColumn: BranchCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column ASMCode
+		dataType: string
+		lineageTag: 11504045-55a2-426e-92ba-7475d5fd26ae
+		sourceLineageTag: ASMCode
+		summarizeBy: none
+		sourceColumn: ASMCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column SOCode
+		dataType: string
+		lineageTag: 0cc16559-ef5e-4130-8887-1b18fa5fbe6c
+		sourceLineageTag: SOCode
+		summarizeBy: none
+		sourceColumn: SOCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column SupervisorCode
+		dataType: string
+		lineageTag: af1c80c6-e78b-48fd-821c-fc9d29229320
+		sourceLineageTag: SupervisorCode
+		summarizeBy: none
+		sourceColumn: SupervisorCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column ISPCode
+		dataType: string
+		lineageTag: f9c2500f-52f3-4dac-9ba9-f40276d086aa
+		sourceLineageTag: ISPCode
+		summarizeBy: none
+		sourceColumn: ISPCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column 1
+		dataType: string
+		lineageTag: 0176aa65-cd68-4d98-87c6-2b049ba4d2a4
+		sourceLineageTag: 1
+		summarizeBy: none
+		sourceColumn: 1
+
+		annotation SummarizationSetBy = Automatic
+
+	column 2
+		dataType: string
+		lineageTag: 18775b5b-5795-48bb-a1a8-064efac77029
+		sourceLineageTag: 2
+		summarizeBy: none
+		sourceColumn: 2
+
+		annotation SummarizationSetBy = Automatic
+
+	column 3
+		dataType: string
+		lineageTag: d59434f6-1119-4acc-9f77-b61d5f8a88c1
+		sourceLineageTag: 3
+		summarizeBy: none
+		sourceColumn: 3
+
+		annotation SummarizationSetBy = Automatic
+
+	column 4
+		dataType: string
+		lineageTag: 34e58d62-33b5-48e0-a9b6-b8f4478bed8d
+		sourceLineageTag: 4
+		summarizeBy: none
+		sourceColumn: 4
+
+		annotation SummarizationSetBy = Automatic
+
+	column 5
+		dataType: string
+		lineageTag: 138ab48e-6120-4d7d-ae95-e751b7bccb6f
+		sourceLineageTag: 5
+		summarizeBy: none
+		sourceColumn: 5
+
+		annotation SummarizationSetBy = Automatic
+
+	column 6
+		dataType: string
+		lineageTag: 07e56f99-f83f-495d-80eb-9467f5735313
+		sourceLineageTag: 6
+		summarizeBy: none
+		sourceColumn: 6
+
+		annotation SummarizationSetBy = Automatic
+
+	column 7
+		dataType: string
+		lineageTag: ce2f2228-5fcf-4cd7-9205-46f87b29ef09
+		sourceLineageTag: 7
+		summarizeBy: none
+		sourceColumn: 7
+
+		annotation SummarizationSetBy = Automatic
+
+	column 8
+		dataType: string
+		lineageTag: 171705fb-b731-400e-85cd-52a234abbe87
+		sourceLineageTag: 8
+		summarizeBy: none
+		sourceColumn: 8
+
+		annotation SummarizationSetBy = Automatic
+
+	column 9
+		dataType: string
+		lineageTag: 7168b438-f957-47d1-b71a-2fc7be91da8d
+		sourceLineageTag: 9
+		summarizeBy: none
+		sourceColumn: 9
+
+		annotation SummarizationSetBy = Automatic
+
+	column 10
+		dataType: string
+		lineageTag: d8d7aa6a-88fd-493d-a201-def79d474e61
+		sourceLineageTag: 10
+		summarizeBy: none
+		sourceColumn: 10
+
+		annotation SummarizationSetBy = Automatic
+
+	column 11
+		dataType: string
+		lineageTag: 3a593b74-e830-4c7a-a674-ce8377d72be5
+		sourceLineageTag: 11
+		summarizeBy: none
+		sourceColumn: 11
+
+		annotation SummarizationSetBy = Automatic
+
+	column 12
+		dataType: string
+		lineageTag: d393349e-7b0c-4e1b-b0d2-b41176a12516
+		sourceLineageTag: 12
+		summarizeBy: none
+		sourceColumn: 12
+
+		annotation SummarizationSetBy = Automatic
+
+	column 13
+		dataType: string
+		lineageTag: a8ef0aba-0583-4eb7-a320-1d97b1df9fe8
+		sourceLineageTag: 13
+		summarizeBy: none
+		sourceColumn: 13
+
+		annotation SummarizationSetBy = Automatic
+
+	column 14
+		dataType: string
+		lineageTag: 82531937-4788-4eb4-806c-af2186a97238
+		sourceLineageTag: 14
+		summarizeBy: none
+		sourceColumn: 14
+
+		annotation SummarizationSetBy = Automatic
+
+	column 15
+		dataType: string
+		lineageTag: 041769f8-7989-4d33-9556-c3da740bcf80
+		sourceLineageTag: 15
+		summarizeBy: none
+		sourceColumn: 15
+
+		annotation SummarizationSetBy = Automatic
+
+	column 16
+		dataType: string
+		lineageTag: 18ccd860-e495-4385-9cc5-ea6aba56e623
+		sourceLineageTag: 16
+		summarizeBy: none
+		sourceColumn: 16
+
+		annotation SummarizationSetBy = Automatic
+
+	column 17
+		dataType: string
+		lineageTag: 6076fb26-7a67-463e-90e8-61e05e3c2b9c
+		sourceLineageTag: 17
+		summarizeBy: none
+		sourceColumn: 17
+
+		annotation SummarizationSetBy = Automatic
+
+	column 18
+		dataType: string
+		lineageTag: 8d45e485-080e-4fca-9c0e-95b44694ce38
+		sourceLineageTag: 18
+		summarizeBy: none
+		sourceColumn: 18
+
+		annotation SummarizationSetBy = Automatic
+
+	column 19
+		dataType: string
+		lineageTag: 98c9ad37-dfa2-4ab5-8301-aac9882096f7
+		sourceLineageTag: 19
+		summarizeBy: none
+		sourceColumn: 19
+
+		annotation SummarizationSetBy = Automatic
+
+	column 20
+		dataType: string
+		lineageTag: 3117c58c-e73a-459a-afca-7828bbcb7df7
+		sourceLineageTag: 20
+		summarizeBy: none
+		sourceColumn: 20
+
+		annotation SummarizationSetBy = Automatic
+
+	column 21
+		dataType: string
+		lineageTag: 28921088-3bea-4b19-b2c9-b868d839f118
+		sourceLineageTag: 21
+		summarizeBy: none
+		sourceColumn: 21
+
+		annotation SummarizationSetBy = Automatic
+
+	column 22
+		dataType: string
+		lineageTag: b02c7280-7b9d-4cfd-8d52-4854356ef1f0
+		sourceLineageTag: 22
+		summarizeBy: none
+		sourceColumn: 22
+
+		annotation SummarizationSetBy = Automatic
+
+	column 23
+		dataType: string
+		lineageTag: 976928f3-90ea-44c7-b2a2-af548d14a555
+		sourceLineageTag: 23
+		summarizeBy: none
+		sourceColumn: 23
+
+		annotation SummarizationSetBy = Automatic
+
+	column 24
+		dataType: string
+		lineageTag: d63f7307-5177-47f6-a809-bef9e3b0493e
+		sourceLineageTag: 24
+		summarizeBy: none
+		sourceColumn: 24
+
+		annotation SummarizationSetBy = Automatic
+
+	column 25
+		dataType: string
+		lineageTag: bd583f90-8266-44cc-aae0-3c9763fd7b6b
+		sourceLineageTag: 25
+		summarizeBy: none
+		sourceColumn: 25
+
+		annotation SummarizationSetBy = Automatic
+
+	column 26
+		dataType: string
+		lineageTag: c527c42e-905f-4bb1-a984-bbe94ad31764
+		sourceLineageTag: 26
+		summarizeBy: none
+		sourceColumn: 26
+
+		annotation SummarizationSetBy = Automatic
+
+	column 27
+		dataType: string
+		lineageTag: c004fd58-9564-45f0-9eec-9db5660fc242
+		sourceLineageTag: 27
+		summarizeBy: none
+		sourceColumn: 27
+
+		annotation SummarizationSetBy = Automatic
+
+	column 28
+		dataType: string
+		lineageTag: c0bdea4b-1db1-48aa-8059-97227689be66
+		sourceLineageTag: 28
+		summarizeBy: none
+		sourceColumn: 28
+
+		annotation SummarizationSetBy = Automatic
+
+	column 29
+		dataType: string
+		lineageTag: 0a97d5da-85fd-4dc5-93c0-8e102a788fe4
+		sourceLineageTag: 29
+		summarizeBy: none
+		sourceColumn: 29
+
+		annotation SummarizationSetBy = Automatic
+
+	column 30
+		dataType: string
+		lineageTag: f7332646-1256-4f02-8fe9-a0dded37ebfc
+		sourceLineageTag: 30
+		summarizeBy: none
+		sourceColumn: 30
+
+		annotation SummarizationSetBy = Automatic
+
+	column 31
+		dataType: string
+		lineageTag: 31a5af9e-e8e8-4d86-9736-879dfebfee97
+		sourceLineageTag: 31
+		summarizeBy: none
+		sourceColumn: 31
+
+		annotation SummarizationSetBy = Automatic
+
+	column Present
+		dataType: int64
+		formatString: 0
+		lineageTag: 6d3b7881-6a07-4adc-8cd7-385621254a74
+		sourceLineageTag: Present
+		summarizeBy: none
+		sourceColumn: Present
+
+		annotation SummarizationSetBy = Automatic
+
+	column Absent
+		dataType: int64
+		formatString: 0
+		lineageTag: d0acdcda-6704-492f-9ada-708402471b4a
+		sourceLineageTag: Absent
+		summarizeBy: none
+		sourceColumn: Absent
+
+		annotation SummarizationSetBy = Automatic
+
+	column Leave
+		dataType: int64
+		formatString: 0
+		lineageTag: 37b6a925-7c84-4c76-bdc5-ecf4568f716e
+		sourceLineageTag: Leave
+		summarizeBy: none
+		sourceColumn: Leave
+
+		annotation SummarizationSetBy = Automatic
+
+	column Week_Off
+		dataType: int64
+		formatString: 0
+		lineageTag: cc38d0c5-7934-4d65-87c2-4d18121bc5ad
+		sourceLineageTag: Week_Off
+		summarizeBy: none
+		sourceColumn: Week_Off
+
+		annotation SummarizationSetBy = Automatic
+
+	column Holiday
+		dataType: int64
+		formatString: 0
+		lineageTag: 04ca24b0-a0a4-4439-b2a2-9a3a48bf87f2
+		sourceLineageTag: Holiday
+		summarizeBy: none
+		sourceColumn: Holiday
+
+		annotation SummarizationSetBy = Automatic
+
+	column Comp_Off
+		dataType: int64
+		formatString: 0
+		lineageTag: d77bae75-67d9-4824-801f-27db5d683e90
+		sourceLineageTag: Comp_Off
+		summarizeBy: none
+		sourceColumn: Comp_Off
+
+		annotation SummarizationSetBy = Automatic
+
+	column Strike
+		dataType: int64
+		formatString: 0
+		lineageTag: 103249c5-09d2-43a6-bc7a-7e8f7b814d0a
+		sourceLineageTag: Strike
+		summarizeBy: none
+		sourceColumn: Strike
+
+		annotation SummarizationSetBy = Automatic
+
+	column Meeting
+		dataType: int64
+		formatString: 0
+		lineageTag: f8b81b2b-f41e-4492-8b46-32c19662abed
+		sourceLineageTag: Meeting
+		summarizeBy: none
+		sourceColumn: Meeting
+
+		annotation SummarizationSetBy = Automatic
+
+	column Vacant_Day
+		dataType: int64
+		formatString: 0
+		lineageTag: 3f0ebd17-6d84-4de6-93ae-9178dba2f89d
+		sourceLineageTag: Vacant_Day
+		summarizeBy: none
+		sourceColumn: Vacant_Day
+
+		annotation SummarizationSetBy = Automatic
+
+	column Planned_Mandays
+		dataType: int64
+		formatString: 0
+		lineageTag: bd6f87e2-3fca-4b80-8f38-bd89a22b3869
+		sourceLineageTag: Planned_Mandays
+		summarizeBy: none
+		sourceColumn: Planned_Mandays
+
+		annotation SummarizationSetBy = Automatic
+
+	column Ach_Mandays
+		dataType: int64
+		formatString: 0
+		lineageTag: 2c3ec0ab-df99-4f07-afd5-1363fef261e0
+		sourceLineageTag: Ach_Mandays
+		summarizeBy: none
+		sourceColumn: Ach_Mandays
+
+		annotation SummarizationSetBy = Automatic
+
+	column Ach_Mandays_Pct
+		dataType: double
+		lineageTag: 60b9a80f-2a57-469a-b187-7d616c6257b6
+		sourceLineageTag: Ach_Mandays_Pct
+		summarizeBy: none
+		sourceColumn: Ach_Mandays_Pct
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column gold_load_ts
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 9a55049c-d7ad-4015-b167-22931e36eb0a
+		sourceLineageTag: gold_load_ts
+		summarizeBy: none
+		sourceColumn: gold_load_ts
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthYearUserKey
+		dataType: string
+		lineageTag: 729c1c01-3c94-4a7b-927c-45b424f82311
+		sourceLineageTag: MonthYearUserKey
+		summarizeBy: none
+		sourceColumn: MonthYearUserKey
+
+		annotation SummarizationSetBy = Automatic
+
+	partition gold_userattendance = entity
+		mode: directLake
+		source
+			entityName: gold_userattendance
+			schemaName: dbo
+			expressionSource: 'DirectLake - Himalaya_LH'
+

@@ -1,0 +1,83 @@
+table bronze_MslMaster
+	lineageTag: 09012c45-3063-4ff2-b998-3ff592284215
+	sourceLineageTag: [dbo].[bronze_MslMaster]
+
+	column Year
+		dataType: string
+		lineageTag: b30a1b34-f134-477d-9854-97c2c30921b8
+		sourceLineageTag: Year
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		dataType: string
+		lineageTag: 5571120d-e18f-4e01-a18d-962733d4f24c
+		sourceLineageTag: Month
+		summarizeBy: none
+		sourceColumn: Month
+
+		annotation SummarizationSetBy = Automatic
+
+	column Region
+		dataType: string
+		lineageTag: 3922f09b-e2cb-468c-8b50-15407801800c
+		sourceLineageTag: Region
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Chain Code'
+		dataType: string
+		lineageTag: 90813827-8cb1-47b5-8ec8-46c6360c641f
+		sourceLineageTag: Chain Code
+		summarizeBy: none
+		sourceColumn: Chain Code
+
+		annotation SummarizationSetBy = Automatic
+
+	column Format
+		dataType: string
+		lineageTag: c1712245-8de2-4bbd-bd1d-21048d5972f4
+		sourceLineageTag: Format
+		summarizeBy: none
+		sourceColumn: Format
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Product Code'
+		dataType: string
+		lineageTag: 496e26b1-eb5d-454f-91c1-0ddd1f6486cb
+		sourceLineageTag: Product Code
+		summarizeBy: none
+		sourceColumn: Product Code
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Msl Status'
+		dataType: string
+		lineageTag: 6f93ee4b-525b-42c1-992a-8a833ff14545
+		sourceLineageTag: Msl Status
+		summarizeBy: none
+		sourceColumn: Msl Status
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearMonthProductKey
+		dataType: string
+		lineageTag: 71e175ff-99a3-4ea2-865c-91b06a73ab16
+		sourceLineageTag: YearMonthProductKey
+		summarizeBy: none
+		sourceColumn: YearMonthProductKey
+
+		annotation SummarizationSetBy = Automatic
+
+	partition bronze_MslMaster = entity
+		mode: directLake
+		source
+			entityName: bronze_MslMaster
+			schemaName: dbo
+			expressionSource: 'DirectLake - Himalaya_LH'
+

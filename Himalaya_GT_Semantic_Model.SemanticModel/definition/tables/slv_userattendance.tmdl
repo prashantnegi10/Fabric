@@ -1,0 +1,409 @@
+table slv_userattendance
+	lineageTag: 4376dba3-b1f0-4f96-b95f-8866a347a33e
+	sourceLineageTag: [dbo].[slv_userattendance]
+
+	column AttKey
+		dataType: string
+		lineageTag: c9b1abf1-fc7f-4123-b8ed-50d2c7d2dd96
+		sourceLineageTag: AttKey
+		summarizeBy: none
+		sourceColumn: AttKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column ISPAttendanceMasterExportId
+		dataType: int64
+		formatString: 0
+		lineageTag: 166cb381-0881-4594-8107-7b2a7f10d151
+		sourceLineageTag: ISPAttendanceMasterExportId
+		summarizeBy: count
+		sourceColumn: ISPAttendanceMasterExportId
+
+		annotation SummarizationSetBy = Automatic
+
+	column Month
+		dataType: string
+		lineageTag: 8d1976a0-251c-4492-9ac1-6ac3ee48a685
+		sourceLineageTag: Month
+		summarizeBy: none
+		sourceColumn: Month
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		dataType: string
+		lineageTag: 085a5e1d-ada5-4f0b-96fc-ac03e905a2bf
+		sourceLineageTag: Year
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column Region
+		dataType: string
+		lineageTag: d1801e81-5ae6-4cb8-bdb7-90220db75826
+		sourceLineageTag: Region
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = Automatic
+
+	column State
+		dataType: string
+		lineageTag: af2abd63-4f3f-40f3-a54c-cb37e94647b5
+		sourceLineageTag: State
+		summarizeBy: none
+		sourceColumn: State
+
+		annotation SummarizationSetBy = Automatic
+
+	column City
+		dataType: string
+		lineageTag: 97aff94b-8d68-482a-9e80-2c852da58959
+		sourceLineageTag: City
+		summarizeBy: none
+		sourceColumn: City
+
+		annotation SummarizationSetBy = Automatic
+
+	column RSMCode
+		dataType: string
+		lineageTag: acde03da-1307-4964-a469-90f491ee960a
+		sourceLineageTag: RSMCode
+		summarizeBy: none
+		sourceColumn: RSMCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column BranchCode
+		dataType: string
+		lineageTag: faa2604e-3b0b-4ab7-8dc4-1f4e3c7e685c
+		sourceLineageTag: BranchCode
+		summarizeBy: none
+		sourceColumn: BranchCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column ASMCode
+		dataType: string
+		lineageTag: c61602ec-1974-4023-953b-6ed85e169ac0
+		sourceLineageTag: ASMCode
+		summarizeBy: none
+		sourceColumn: ASMCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column SOCode
+		dataType: string
+		lineageTag: 27d3896b-b093-43e3-9481-ca98d5b157c6
+		sourceLineageTag: SOCode
+		summarizeBy: none
+		sourceColumn: SOCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column SupervisorCode
+		dataType: string
+		lineageTag: a9f0f54d-291d-400e-aef2-da25017e38a1
+		sourceLineageTag: SupervisorCode
+		summarizeBy: none
+		sourceColumn: SupervisorCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column ISPCode
+		dataType: string
+		lineageTag: a8441d0b-3f01-4568-966b-8eb5caaf772c
+		sourceLineageTag: ISPCode
+		summarizeBy: none
+		sourceColumn: ISPCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column EmployeeId
+		dataType: string
+		lineageTag: eb5e3608-7919-4653-bbed-0118fff33217
+		sourceLineageTag: EmployeeId
+		summarizeBy: none
+		sourceColumn: EmployeeId
+
+		annotation SummarizationSetBy = Automatic
+
+	column UserName
+		dataType: string
+		lineageTag: e1bdaa0b-2b99-4541-82f3-ad19a226f629
+		sourceLineageTag: UserName
+		summarizeBy: none
+		sourceColumn: UserName
+
+		annotation SummarizationSetBy = Automatic
+
+	column FullName
+		dataType: string
+		lineageTag: 32ba77fc-c793-42bf-9783-0176a7ea583a
+		sourceLineageTag: FullName
+		summarizeBy: none
+		sourceColumn: FullName
+
+		annotation SummarizationSetBy = Automatic
+
+	column Designation
+		dataType: string
+		lineageTag: c074644e-b38e-4389-8be5-273a692da780
+		sourceLineageTag: Designation
+		summarizeBy: none
+		sourceColumn: Designation
+
+		annotation SummarizationSetBy = Automatic
+
+	column Date
+		dataType: string
+		lineageTag: bc014116-e3db-4636-b8ff-fde5c9482fdf
+		sourceLineageTag: Date
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column VisitDate
+		dataType: string
+		lineageTag: 007284b3-3c4e-4c4a-b9d2-056755f71f8c
+		sourceLineageTag: VisitDate
+		summarizeBy: none
+		sourceColumn: VisitDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column In_Time
+		dataType: string
+		lineageTag: 6e3b9476-82aa-4bdc-8cda-4a212e85b936
+		sourceLineageTag: In_Time
+		summarizeBy: none
+		sourceColumn: In_Time
+
+		annotation SummarizationSetBy = Automatic
+
+	column Out_Time
+		dataType: string
+		lineageTag: cc9739b7-200c-4975-b6b2-20d65b6a1fe7
+		sourceLineageTag: Out_Time
+		summarizeBy: none
+		sourceColumn: Out_Time
+
+		annotation SummarizationSetBy = Automatic
+
+	column Status
+		dataType: string
+		lineageTag: e5852775-a108-4486-b68c-9b62f352a02a
+		sourceLineageTag: Status
+		summarizeBy: none
+		sourceColumn: Status
+
+		annotation SummarizationSetBy = Automatic
+
+	column LeaveComment
+		dataType: string
+		lineageTag: 04c6e1b5-7b69-45ea-8114-84a734abd801
+		sourceLineageTag: LeaveComment
+		summarizeBy: none
+		sourceColumn: LeaveComment
+
+		annotation SummarizationSetBy = Automatic
+
+	column AutoCheckOutStatus
+		dataType: string
+		lineageTag: 16f0bfab-5a20-40de-99ac-95db84a221dd
+		sourceLineageTag: AutoCheckOutStatus
+		summarizeBy: none
+		sourceColumn: AutoCheckOutStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column NoStoreCheckInReason
+		dataType: string
+		lineageTag: ed796931-8ade-4c3d-817a-b4b40d90c705
+		sourceLineageTag: NoStoreCheckInReason
+		summarizeBy: none
+		sourceColumn: NoStoreCheckInReason
+
+		annotation SummarizationSetBy = Automatic
+
+	column ApprovalStatus
+		dataType: string
+		lineageTag: 28a770f5-fdf9-48a3-83ad-1daccd48c381
+		sourceLineageTag: ApprovalStatus
+		summarizeBy: none
+		sourceColumn: ApprovalStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column ApprovalDate
+		dataType: string
+		lineageTag: 58a53771-323f-44e9-bc55-e688be259885
+		sourceLineageTag: ApprovalDate
+		summarizeBy: none
+		sourceColumn: ApprovalDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column ApprovedBy
+		dataType: string
+		lineageTag: e8dfd7c4-669c-423c-b3d4-3f58d28ea08e
+		sourceLineageTag: ApprovedBy
+		summarizeBy: none
+		sourceColumn: ApprovedBy
+
+		annotation SummarizationSetBy = Automatic
+
+	column Rejectedreason
+		dataType: string
+		lineageTag: 8f546d4d-d0dc-4128-82ac-c614657d57d3
+		sourceLineageTag: Rejectedreason
+		summarizeBy: none
+		sourceColumn: Rejectedreason
+
+		annotation SummarizationSetBy = Automatic
+
+	column CheckInPhotoLink
+		dataType: string
+		lineageTag: aa5d36d1-a159-4e6b-8f1c-efd49989a123
+		sourceLineageTag: CheckInPhotoLink
+		summarizeBy: none
+		sourceColumn: CheckInPhotoLink
+
+		annotation SummarizationSetBy = Automatic
+
+	column CheckOutPhotoLink
+		dataType: string
+		lineageTag: 646ab606-c6a8-4ae5-9e48-35cfab591820
+		sourceLineageTag: CheckOutPhotoLink
+		summarizeBy: none
+		sourceColumn: CheckOutPhotoLink
+
+		annotation SummarizationSetBy = Automatic
+
+	column Longitude
+		dataType: string
+		lineageTag: 94a23680-09ee-4b65-93e7-c46a7d7d97e9
+		sourceLineageTag: Longitude
+		summarizeBy: none
+		sourceColumn: Longitude
+
+		annotation SummarizationSetBy = Automatic
+
+	column Latitude
+		dataType: string
+		lineageTag: ce6711be-9cad-4a81-bda4-1a5ebfa4c33f
+		sourceLineageTag: Latitude
+		summarizeBy: none
+		sourceColumn: Latitude
+
+		annotation SummarizationSetBy = Automatic
+
+	column OutLatitude
+		dataType: string
+		lineageTag: 8077fa2b-52d2-474d-a048-a40248941772
+		sourceLineageTag: OutLatitude
+		summarizeBy: none
+		sourceColumn: OutLatitude
+
+		annotation SummarizationSetBy = Automatic
+
+	column OutLongitude
+		dataType: string
+		lineageTag: a965939d-55ce-4611-bc8b-18c04e86d7a7
+		sourceLineageTag: OutLongitude
+		summarizeBy: none
+		sourceColumn: OutLongitude
+
+		annotation SummarizationSetBy = Automatic
+
+	column CoveredStatus
+		dataType: string
+		lineageTag: be4cb99f-9db1-4523-8f51-f9dc65b9434d
+		sourceLineageTag: CoveredStatus
+		summarizeBy: none
+		sourceColumn: CoveredStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column MerchandisingStatus
+		dataType: string
+		lineageTag: af9ef81a-ec90-492a-aa60-cb763f9b659c
+		sourceLineageTag: MerchandisingStatus
+		summarizeBy: none
+		sourceColumn: MerchandisingStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column EmployeeStatus
+		dataType: string
+		lineageTag: a4f27681-4a57-4fe4-8d74-6ff1bff3c15c
+		sourceLineageTag: EmployeeStatus
+		summarizeBy: none
+		sourceColumn: EmployeeStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column PositionCode
+		dataType: string
+		lineageTag: 631140a7-755c-4831-b711-c2776be313b5
+		sourceLineageTag: PositionCode
+		summarizeBy: none
+		sourceColumn: PositionCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column PositionCodeStatus
+		dataType: string
+		lineageTag: e68944c1-9d7d-4437-81ea-e0435b2fce6f
+		sourceLineageTag: PositionCodeStatus
+		summarizeBy: none
+		sourceColumn: PositionCodeStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column LeaveType
+		dataType: string
+		lineageTag: a40bf548-406a-45ba-9f08-16fc8fbafb8d
+		sourceLineageTag: LeaveType
+		summarizeBy: none
+		sourceColumn: LeaveType
+
+		annotation SummarizationSetBy = Automatic
+
+	column OutAddress
+		dataType: string
+		lineageTag: a52148f9-b280-4133-a8c5-48b85ddf8519
+		sourceLineageTag: OutAddress
+		summarizeBy: none
+		sourceColumn: OutAddress
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthYearUserKey
+		dataType: string
+		lineageTag: b03de963-c4bc-496b-bea1-8d5948edc759
+		sourceLineageTag: MonthYearUserKey
+		summarizeBy: none
+		sourceColumn: MonthYearUserKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column silver_load_ts
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: def0c004-4484-4931-8367-86b920ad53ce
+		sourceLineageTag: silver_load_ts
+		summarizeBy: none
+		sourceColumn: silver_load_ts
+
+		annotation SummarizationSetBy = Automatic
+
+	partition slv_userattendance = entity
+		mode: directLake
+		source
+			entityName: slv_userattendance
+			schemaName: dbo
+			expressionSource: 'DirectLake - Himalaya_LH'
+

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Himalaya_GT_Semantic_Model"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "aa764ae0-afa3-9b5a-4661-5ac77661b744"
+  }
+}

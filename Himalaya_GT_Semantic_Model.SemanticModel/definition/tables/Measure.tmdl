@@ -1,0 +1,1525 @@
+table Measure
+
+	measure '20%-40% MSL SKU Availability' = COUNTX( SUMMARIZE( gold_msl, gold_msl[LISStoreCode], "Availability%", [MTD MSL Avail. %] ), IF([Availability%]>=0.2&&[Availability%]<0.4,1))
+		formatString: 0
+		displayFolder: MSL
+
+	measure '20%-40% SOS Ach %' = COUNTX( SUMMARIZE( gold_sos, gold_sos[LISStoreCode], "SOS%", [MTD Avg. SOS Ach. %] ), IF([SOS%]>=0.2&&[SOS%]<0.4,1) )
+		displayFolder: SOS
+
+	measure '40%-60% MSL SKU Availability' = COUNTX( SUMMARIZE( gold_msl, gold_msl[LISStoreCode], "Availability%", [MTD MSL Avail. %] ), IF([Availability%]>=0.4&&[Availability%]<0.6,1))
+		formatString: 0
+		displayFolder: MSL
+
+	measure '40%-60% SOS Ach %' = COUNTX( SUMMARIZE( gold_sos, gold_sos[LISStoreCode], "SOS%", [MTD Avg. SOS Ach. %] ), IF([SOS%]>=0.4&&[SOS%]<0.6,1) )
+		formatString: 0
+		displayFolder: SOS
+
+	measure '60%-80% MSL SKU Availability' = COUNTX( SUMMARIZE( gold_msl, gold_msl[LISStoreCode], "Availability%", [MTD MSL Avail. %] ), IF([Availability%]>=0.6&&[Availability%]<0.8,1))
+		formatString: 0
+		displayFolder: MSL
+
+	measure '60%-80% SOS Ach %' = COUNTX( SUMMARIZE( gold_sos, gold_sos[LISStoreCode], "SOS%", [MTD Avg. SOS Ach. %] ), IF([SOS%]>=0.6&&[SOS%]<0.8,1) )
+		formatString: 0
+		displayFolder: SOS
+
+	measure '<20% MSL SKU Availability' = COUNTX( SUMMARIZE( gold_msl, gold_msl[LISStoreCode], "Availability%", [MTD MSL Avail. %] ), IF([Availability%]<0.2,1))
+		formatString: 0
+		displayFolder: MSL
+
+	measure '<20% SOS Ach %' = COUNTX( SUMMARIZE( gold_sos, gold_sos[LISStoreCode], "SOS%", [MTD Avg. SOS Ach. %] ), IF([SOS%]<0.2,1) )
+		formatString: 0
+		displayFolder: SOS
+
+	measure '>80% MSL SKU Availability' = COUNTX( SUMMARIZE( gold_msl, gold_msl[LISStoreCode], "Availability%", [MTD MSL Avail. %] ), IF([Availability%]>=0.8,1))
+		formatString: 0
+		displayFolder: MSL
+
+	measure 'Absent %' = DIVIDE ( [Absent Days], [MTD Planned Mandays] )
+		formatString: 0.0%
+		displayFolder: Mandays
+
+	measure 'Absent Days' = CALCULATE ( COUNTROWS ( slv_userattendance ), slv_userattendance[Status] = "Absent" )
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'Active Emp.' = VAR _ym = SUMMARIZE ( 'Calendar', 'Calendar'[Year Text], 'Calendar'[Month Text] ) RETURN CALCULATE ( DISTINCTCOUNT ( bronze_usermaster[Emp User ID] ), bronze_usermaster[Employee Status] = "Active", TREATAS ( _ym, bronze_usermaster[Year], bronze_usermaster[Month] ) )
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'Average CFT per day' = VAR t = CALCULATETABLE ( ADDCOLUMNS ( SUMMARIZE ( gold_coverage, gold_coverage[EmpUserID], gold_coverage[VisitDate], gold_coverage[StoreCode] ), "@tt", CALCULATE ( MAXX ( gold_coverage, IFERROR ( TIMEVALUE ( gold_coverage[EndTime] ), BLANK () ) ) - MINX ( gold_coverage, IFERROR ( TIMEVALUE ( gold_coverage[StartTime] ), BLANK () ) ) ) ), gold_coverage[Covered] = "Y", gold_coverage[Merchandised] = "Y" ) VAR d = GROUPBY ( t, gold_coverage[EmpUserID], gold_coverage[VisitDate], "@d", SUMX ( CURRENTGROUP (), IF ( [@tt] > 0, [@tt] ) ) ) VAR _AVG = AVERAGEX ( d, [@d] ) RETURN IF ( _AVG = 0, BLANK (), FORMAT ( _AVG, "hh:mm" ) )
+		displayFolder: Coverage
+
+	measure 'Average FOS per day' = VAR t = ADDCOLUMNS ( SUMMARIZE ( gold_coverage, gold_coverage[EmpUserID], gold_coverage[VisitDate] ), "@ok", CALCULATE ( COUNTROWS ( gold_coverage ), gold_coverage[Covered] = "Y", gold_coverage[Merchandised] = "Y" ), "@tt", CALCULATE ( MAXX ( gold_coverage, IFERROR ( TIMEVALUE ( gold_coverage[EndTime] ), BLANK () ) ) - MINX ( gold_coverage, IFERROR ( TIMEVALUE ( gold_coverage[StartTime] ), BLANK () ) ) ) ) VAR _FOS = AVERAGEX ( t, IF ( [@ok] > 0 && [@tt] > 0, [@tt] ) ) RETURN IF ( _FOS = 0, BLANK (), FORMAT ( _FOS, "HH:MM" ) )
+		displayFolder: Coverage
+
+	measure 'Avg. No. Of MSL SKU Available' = ROUND( DIVIDE( COUNTROWS( CALCULATETABLE( SUMMARIZE( gold_msl, gold_msl[LISStoreCode], gold_msl[VisitDate], gold_msl[ProductCode] ), gold_msl[MSLStatus] = "Yes", gold_msl[Quantity] > 0 ) ), COUNTROWS( CALCULATETABLE( SUMMARIZE( gold_msl, gold_msl[LISStoreCode], gold_msl[VisitDate] ), gold_msl[MSLStatus] = "Yes", gold_msl[Quantity] > 0 ) ) ), 0 )
+		displayFolder: MSL
+
+	measure 'Budgeted Emp.' = VAR _ym = SUMMARIZE ( 'Calendar', 'Calendar'[Year Text], 'Calendar'[Month Text] ) RETURN CALCULATE ( DISTINCTCOUNT ( bronze_usermaster[Emp User ID] ), bronze_usermaster[Employee Status] <> "Inactive", TREATAS ( _ym, bronze_usermaster[Year], bronze_usermaster[Month] ) )
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'Comp Off Days' = CALCULATE ( COUNTROWS ( slv_userattendance ), slv_userattendance[Status] = "Compensatory Off" )
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'Complete Visits Covered %' = ROUND( DIVIDE( [Complete Visits Covered Outlet], [Total Plan Outlet], BLANK() ) ,2)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Coverage
+
+	measure 'Complete Visits Covered Outlet' = COUNTX( SUMMARIZE( gold_coverage, gold_coverage[StoreCode], "Coverage", ROUND( DIVIDE( CALCULATE( COUNTROWS(gold_coverage), gold_coverage[Covered]="Y" ), CALCULATE( COUNTROWS(gold_coverage), gold_coverage[PJPType]="Planned" ) ),2 ) ), IF([Coverage]>=1,1) )
+		formatString: 0
+		displayFolder: Coverage
+
+	measure Header = "Data as of " & FORMAT ( CALCULATE ( MAX ( gold_coverage[VisitDate] ), gold_coverage[Covered] = "Y", REMOVEFILTERS () ), "dd-MMM-yy" )
+		displayFolder: Mandays
+
+	measure 'Hold Emp.' = VAR _ym = SUMMARIZE ( 'Calendar', 'Calendar'[Year Text], 'Calendar'[Month Text] ) RETURN CALCULATE ( DISTINCTCOUNT ( bronze_usermaster[Emp User ID] ), bronze_usermaster[Employee Status] = "Hold", TREATAS ( _ym, bronze_usermaster[Year], bronze_usermaster[Month] ) )
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'Holiday Days' = CALCULATE ( COUNTROWS ( slv_userattendance ), slv_userattendance[Status] = "Holiday" )
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'Leave %' = DIVIDE ( [Leave Days], [MTD Planned Mandays] )
+		formatString: 0.0%
+		displayFolder: Mandays
+
+	measure 'Leave Days' = CALCULATE ( COUNTROWS ( slv_userattendance ), slv_userattendance[Status] = "Leave" )
+		formatString: 0
+		displayFolder: Mandays
+
+	measure ML = VAR _ym = SUMMARIZE ( 'Calendar', 'Calendar'[Year Text], 'Calendar'[Month Text] ) RETURN CALCULATE ( DISTINCTCOUNT ( bronze_usermaster[Emp User ID] ), bronze_usermaster[Employee Status] = "ML", TREATAS ( _ym, bronze_usermaster[Year], bronze_usermaster[Month] ) )
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'MTD Achieved Mandays' = [Present Days]+[Week Off Days]+[Holiday Days]+[Comp Off Days]+[Strike Days]+[Meeting Days]
+		displayFolder: Mandays
+
+	measure 'MTD Avg. SOS Ach. %' = ROUND ( AVERAGEX ( gold_sos, DIVIDE ( gold_sos[SelfFacingsDetected], gold_sos[TotalFacings] ) ) * 100, 0 ) / 100
+		displayFolder: SOS
+
+	measure 'MTD Avg. SOS Target%' = AVERAGE(gold_sos[SOS_Target])/100
+		formatString: 0
+		displayFolder: SOS
+
+	measure 'MTD CFT' = [Average CFT per day]*24
+		formatString: 0.00
+		displayFolder: Coverage
+
+	measure 'MTD Coverage Loss %' = DIVIDE ( [MTD Not Covered Count], CALCULATE ( [MTD Planned Visits], REMOVEFILTERS ( 'Attendance Status' ) ), BLANK () )
+		formatString: 0%;-0%;0%
+		displayFolder: Coverage
+
+	measure 'MTD Covered Visits' = CALCULATE( COUNTROWS(gold_coverage), gold_coverage[Covered]="Y")
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'MTD Covered Visits %' = DIVIDE([MTD Covered Visits],[MTD Planned Visits],BLANK())
+		formatString: 0.0%
+		displayFolder: Coverage
+
+	measure 'MTD FOS' = [Average FOS per day]*24
+		formatString: 0.00
+		displayFolder: Coverage
+
+	measure 'MTD MSL Avail. %' = ROUND(DIVIDE([MTD MSL Availability],[MTD MSL Target],BLANK()),2)
+		formatString: 0%;-0%;0%
+		displayFolder: MSL
+
+	measure 'MTD MSL Availability' = CALCULATE( COUNTROWS(gold_msl), gold_msl[MSLStatus]="Yes", gold_msl[Quantity]>0 )
+		formatString: 0
+		displayFolder: MSL
+
+	measure 'MTD MSL Target' = CALCULATE(COUNTROWS(gold_msl),gold_msl[MSLStatus]="Yes")
+		displayFolder: MSL
+
+	measure 'MTD Mandays Ach. %' = ROUNDUP( DIVIDE( [MTD Achieved Mandays], [MTD Planned Mandays], BLANK() ) * 100, 0 ) / 100
+		formatString: 0%
+		displayFolder: Mandays
+
+	measure 'MTD Merchandised Visits' = CALCULATE( COUNTROWS(gold_coverage), gold_coverage[Merchandised]="Y" )
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'MTD Merchandised Visits %' = DIVIDE([MTD Merchandised Visits],[MTD Planned Visits],BLANK())
+		formatString: 0.0%
+		displayFolder: Coverage
+
+	measure 'MTD Merchandising Loss %' = DIVIDE ( [MTD Not Merchandised Count], CALCULATE ( COUNTROWS ( gold_coverage ), REMOVEFILTERS ( gold_coverage[NoPermissionReason] ), REMOVEFILTERS ( gold_coverage[Merchandised] ), REMOVEFILTERS ( gold_coverage[Covered] ), REMOVEFILTERS ( 'Attendance Status' ) ), BLANK () )
+		formatString: 0%;-0%;0%
+		displayFolder: Merchandising
+
+	measure 'MTD No Permission Outlet' = [MTD Unique Covered Stores]-[MTD Unique Merchandised Stores]
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'MTD No permission %' = DIVIDE([MTD No Permission Outlet],[MTD UNique Outlet],BLANK())
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Coverage
+
+	measure 'MTD Not Covered Count' = CALCULATE( COUNTROWS(gold_coverage), gold_coverage[Covered]="N" )
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'MTD Not Covered Visits' = [MTD Planned Visits]-[MTD Covered Visits]
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'MTD Not Covered Visits %' = DIVIDE([MTD Not Covered Visits],[MTD Planned Visits],BLANK())
+		formatString: 0%;-0%;0%
+		displayFolder: Coverage
+
+	measure 'MTD Not Merchandised Count' = CALCULATE( COUNTROWS(gold_coverage), gold_coverage[Merchandised]="N" )
+		formatString: 0
+		displayFolder: Merchandising
+
+	measure 'MTD Planned Mandays' = [Present Days]+[Absent Days]+[Leave Days]+[Week Off Days]+[Holiday Days]+[Comp Off Days]+[Strike Days]+[Meeting Days]+[Vacant Days]
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'MTD Planned Visits' = CALCULATE(COUNTROWS(gold_coverage),gold_coverage[NoPermissionReason]<>"Pjp Diverted By Sales Team",gold_coverage[NoPermissionReason]<>"Pjp Diverted By PM")
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'MTD Prod Facing' = SUM(gold_sos[Facing_Updated])
+		formatString: 0
+		displayFolder: SOS
+
+	measure 'MTD SOS Facing %' = ROUND( DIVIDE([MTD Prod Facing],[MTD Total Facing],BLANK()), 2 )
+		formatString: 0%;-0%;0%
+		displayFolder: SOS
+
+	measure 'MTD Total Facing' = ROUND(SUM(gold_sos[Total_Updated]),0)
+		formatString: 0
+		displayFolder: SOS
+
+	measure 'MTD Total Unique Outlet' = IF( ( ISCROSSFILTERED ( bronze_usermaster ) || ISFILTERED ( gold_coverage ) ) && ISEMPTY ( gold_coverage ), BLANK (), CALCULATE(DISTINCTCOUNT(bronze_storemaster[LIS Store Code])) )
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'MTD UNique Outlet' = DISTINCTCOUNT(gold_coverage[StoreCode])
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'MTD Unique Assets Available' = VAR mn = MIN ( 'Calendar'[Date] ) VAR mx = MAX ( 'Calendar'[Date] ) + 1 RETURN CALCULATE ( SUMX ( VALUES ( gold_freevisibility[LisStoreCode] ), CALCULATE ( COUNTROWS ( SUMMARIZE ( FILTER ( gold_freevisibility, gold_freevisibility[IsAvailable] = "Yes" ), gold_freevisibility[VisibilityType], gold_freevisibility[VisibilityBrand] ) ) ) ), gold_freevisibility[VisitDateTime] >= mn, gold_freevisibility[VisitDateTime] < mx )
+		formatString: #,0
+		displayFolder: Free_visibility
+
+	measure 'MTD Unique Coverage %' = ROUND(DIVIDE([MTD Unique Covered Stores],[Total Unique Outlet],BLANK()),2)
+		formatString: 0%;-0%;0%
+		displayFolder: Coverage
+
+	measure 'MTD Unique Covered Stores' = CALCULATE( DISTINCTCOUNT(gold_coverage[StoreCode]), gold_coverage[Covered]="Y" )
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'MTD Unique Merchandised %' = ROUND(DIVIDE([MTD Unique Merchandised Stores],[Total Unique Outlet],BLANK()),2)
+		formatString: 0%;-0%;0%
+		displayFolder: Coverage
+
+	measure 'MTD Unique Merchandised Stores' = CALCULATE( DISTINCTCOUNT(gold_coverage[StoreCode]), gold_coverage[Merchandised]="Y" )
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'MTD Unpaid Visibility Avail. %' = ROUND(DIVIDE([MTD Unpaid Visibility Exist],[MTD Unpaid Visibility Target],BLANK()),2)
+		formatString: 0%;-0%;0%
+		displayFolder: Free_visibility
+
+	measure 'MTD Unpaid Visibility Avail. Loss %' = IF([MTD Unpaid Visibility Target]=0,BLANK(),1-[MTD Unpaid Visibility Avail. %])
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Free_visibility
+
+	measure 'MTD Unpaid Visibility Exist' = VAR mn = MIN ( 'Calendar'[Date] ) VAR mx = MAX ( 'Calendar'[Date] ) + 1 RETURN CALCULATE ( COUNTROWS ( gold_freevisibility ), gold_freevisibility[IsAvailable] = "Yes", gold_freevisibility[VisitDateTime] >= mn, gold_freevisibility[VisitDateTime] < mx )
+		formatString: #,0
+		displayFolder: Free_visibility
+
+	measure 'MTD Unpaid Visibility Target' = VAR mn = MIN ( 'Calendar'[Date] ) VAR mx = MAX ( 'Calendar'[Date] ) + 1 RETURN CALCULATE ( COUNTROWS ( gold_freevisibility ), gold_freevisibility[VisitDateTime] >= mn, gold_freevisibility[VisitDateTime] < mx )
+		formatString: #,0
+		displayFolder: Free_visibility
+
+	measure 'MTD Visibility Avail' = CALCULATE( COUNTROWS(gold_paidvisibility), gold_paidvisibility[Audit_Asset_POSM_Available]="Yes" )
+		formatString: 0
+		displayFolder: Paid_visibility
+
+	measure 'MTD Visibility Avail Updated' = CALCULATE ( COUNTROWS ( gold_paidvisibility ), gold_paidvisibility[Audit_Asset_POSM_Available] = "Yes", gold_paidvisibility[App_AuditStatus] = "Audit" )
+		formatString: 0
+		displayFolder: Paid_visibility
+
+	measure 'MTD Visibility Avail. %' = ROUND(DIVIDE([MTD Visibility Avail],[MTD Visibility Target],BLANK()),2)
+		formatString: 0%;-0%;0%
+		displayFolder: Paid_visibility
+
+	measure 'MTD Visibility Avail. % Updated' = DIVIDE ( [MTD Visibility Avail Updated], [MTD Visibility Target Updated], BLANK () )
+		formatString: 0.0%
+		displayFolder: Paid_visibility
+
+	measure 'MTD Visibility Avail. Loss %' = IF([MTD Visibility Target]=0,BLANK(),1-[MTD Visibility Avail. %])
+		formatString: 0%;-0%;0%
+		displayFolder: Paid_visibility
+
+	measure 'MTD Visibility Avail. Loss % Updated' = IF ( [MTD Visibility Target Updated] = 0, BLANK (), 1 - [MTD Visibility Avail. % Updated] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Paid_visibility
+
+	measure 'MTD Visibility Days Updated' = CALCULATE ( COUNTROWS ( SUMMARIZE ( gold_paidvisibility, gold_paidvisibility[VisitDate], gold_paidvisibility[Username], gold_paidvisibility[LISStoreCode] ) ), gold_paidvisibility[App_AuditStatus] = "Audit" )
+		formatString: 0
+		displayFolder: Paid_visibility
+
+	measure 'MTD Visibility Mapped Updated' = CALCULATE ( DISTINCTCOUNT ( bronze_paidmaster[POSMCode] ), TREATAS ( VALUES ( gold_paidvisibility[POSMCode] ), bronze_paidmaster[POSMCode] ) )
+		formatString: 0
+		displayFolder: Paid_visibility
+
+	measure 'MTD Visibility Target' = CALCULATE( COUNTROWS(gold_paidvisibility),gold_paidvisibility[Audit_Status]="Audit")
+		formatString: 0
+		displayFolder: Paid_visibility
+
+	measure 'MTD Visibility Target Updated' = SUMX ( VALUES ( bronze_storemaster[MonthYearStoreKey] ), CALCULATE ( COUNTROWS ( SUMMARIZE ( gold_paidvisibility, gold_paidvisibility[VisitDate], gold_paidvisibility[Username], gold_paidvisibility[LISStoreCode] ) ), gold_paidvisibility[App_AuditStatus] = "Audit" ) * CALCULATE ( DISTINCTCOUNT ( bronze_paidmaster[POSMCode] ), TREATAS ( VALUES ( gold_paidvisibility[POSMCode] ), bronze_paidmaster[POSMCode] ) ) )
+		formatString: 0
+		displayFolder: Paid_visibility
+
+	measure 'Meeting Days' = CALCULATE ( COUNTROWS ( slv_userattendance ), slv_userattendance[Status] = "Meeting" )
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'No. Of Emp. In Amber' = COUNTX ( ADDCOLUMNS ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName] ), "Manning", [MTD Mandays Ach. %] ), IF ( [Manning] >= 0.75 && [Manning] < 0.85, 1 ) )
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'No. Of Emp. In Green' = COUNTX ( ADDCOLUMNS ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName] ), "Manning", [MTD Mandays Ach. %] ), IF ( [Manning] >= 0.85, 1 ) )
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'No. Of Emp. In Red' = COUNTX ( ADDCOLUMNS ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName] ), "Manning", [MTD Mandays Ach. %] ), IF ( [Manning] < 0.75, 1 ) )
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'No. Of Unique MSL SKU Mapped' = CALCULATE( DISTINCTCOUNT(gold_msl[ProductCode]), gold_msl[MSLStatus]="Yes" )
+		formatString: 0
+		displayFolder: MSL
+
+	measure 'No. Of Visibility Mapped' = DISTINCTCOUNT(gold_paidvisibility[POSMCode])
+		formatString: 0
+		displayFolder: Paid_visibility
+
+	measure 'Not Listed' = CALCULATE(COUNTROWS(gold_msl),gold_msl[ProductStatus]="Not Listed")
+		formatString: 0
+		displayFolder: MSL
+
+	measure OOS = CALCULATE(COUNTROWS(gold_msl),gold_msl[ProductStatus]="Out of Stock")
+		formatString: 0
+		displayFolder: MSL
+
+	measure 'PM Covered Visits %' = VAR CurrentDay = DAY(MAX(Calendar[Date])) VAR PrevMonthStart = DATE( YEAR(EOMONTH(MAX(Calendar[Date]), -1)), MONTH(EOMONTH(MAX(Calendar[Date]), -1)), 1 ) VAR PrevMonthEnd = PrevMonthStart + CurrentDay - 1 RETURN CALCULATE( [MTD Covered Visits %], DATESBETWEEN( Calendar[Date], PrevMonthStart, PrevMonthEnd ) )
+		displayFolder: PM
+
+	measure 'PM Covered Visits Arrow' = VAR Change=[PM Covered Visits Change] RETURN SWITCH( TRUE(), ISBLANK(Change),BLANK(), Change>0,UNICHAR(8593), Change<0,UNICHAR(8595), UNICHAR(9644) )
+		displayFolder: PM
+
+	measure 'PM Covered Visits Arrow Color' = VAR Change=[PM Covered Visits Change] RETURN SWITCH( TRUE(), ISBLANK(Change),"#808080", Change>0,"#00B050", Change<0,"#FF0000", "#000000" )
+		displayFolder: PM
+
+	measure 'PM Covered Visits Change' = [MTD Covered Visits %] - [PM Covered Visits %]
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: PM
+
+	measure 'PM MSL Arrow' = VAR Change=[PM MSL Change] RETURN SWITCH( TRUE(), ISBLANK(Change),BLANK(), Change>0,UNICHAR(8593), Change<0,UNICHAR(8595), UNICHAR(9644) )
+		displayFolder: PM
+
+	measure 'PM MSL Arrow Color' = VAR Change=[PM MSL Change] RETURN SWITCH( TRUE(), ISBLANK(Change),"#808080", Change>0,"#00B050", Change<0,"#FF0000", "#000000" )
+		displayFolder: PM
+
+	measure 'PM MSL Avail. %' = VAR CurrentDay = DAY(MAX(Calendar[Date])) VAR PrevMonthStart = DATE( YEAR(EOMONTH(MAX(Calendar[Date]), -1)), MONTH(EOMONTH(MAX(Calendar[Date]), -1)), 1 ) VAR PrevMonthEnd = PrevMonthStart + CurrentDay - 1 RETURN CALCULATE( [MTD MSL Avail. %], DATESBETWEEN( Calendar[Date], PrevMonthStart, PrevMonthEnd ) )
+		displayFolder: PM
+
+	measure 'PM MSL Change' = [MTD MSL Avail. %] - [PM MSL Avail. %]
+		formatString: 0%;-0%;0%
+		displayFolder: PM
+
+	measure 'PM MTD Mandays Ach. %' = VAR CurrentDay = DAY(MAX(Calendar[Date])) VAR PrevMonthStart = DATE( YEAR(EOMONTH(MAX(Calendar[Date]), -1)), MONTH(EOMONTH(MAX(Calendar[Date]), -1)), 1 ) VAR PrevMonthEnd = PrevMonthStart + CurrentDay - 1 RETURN CALCULATE( [MTD Mandays Ach. %], DATESBETWEEN( Calendar[Date], PrevMonthStart, PrevMonthEnd ) )
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: PM
+
+	measure 'PM Mandays Arrow' = VAR Change=[PM Mandays Change] RETURN SWITCH( TRUE(), ISBLANK(Change),BLANK(), Change>0,UNICHAR(8593), Change<0,UNICHAR(8595), UNICHAR(9644) )
+		displayFolder: PM
+
+	measure 'PM Mandays Arrow Color' = VAR Change=[PM Mandays Change] RETURN SWITCH( TRUE(), ISBLANK(Change),"#808080", Change>0,"#00B050", Change<0,"#FF0000", "#000000" )
+		displayFolder: PM
+
+	measure 'PM Mandays Change' = [MTD Mandays Ach. %] - [PM MTD Mandays Ach. %]
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: PM
+
+	measure 'PM Merchandised Visits %' = VAR CurrentDay = DAY(MAX(Calendar[Date])) VAR PrevMonthStart = DATE( YEAR(EOMONTH(MAX(Calendar[Date]), -1)), MONTH(EOMONTH(MAX(Calendar[Date]), -1)), 1 ) VAR PrevMonthEnd = PrevMonthStart + CurrentDay - 1 RETURN CALCULATE( [MTD Merchandised Visits %], DATESBETWEEN( Calendar[Date], PrevMonthStart, PrevMonthEnd ) )
+		displayFolder: PM
+
+	measure 'PM Merchandised Visits Arrow' = VAR Change=[PM Merchandised Visits Change] RETURN SWITCH( TRUE(), ISBLANK(Change),BLANK(), Change>0,UNICHAR(8593), Change<0,UNICHAR(8595), UNICHAR(9644) )
+		displayFolder: PM
+
+	measure 'PM Merchandised Visits Arrow Color' = VAR Change=[PM Merchandised Visits Change] RETURN SWITCH( TRUE(), ISBLANK(Change),"#808080", Change>0,"#00B050", Change<0,"#FF0000", "#000000" )
+		displayFolder: PM
+
+	measure 'PM Merchandised Visits Change' = [MTD Merchandised Visits %] - [PM Merchandised Visits %]
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: PM
+
+	measure 'PM SOS Arrow' = VAR Change=[PM SOS Change] RETURN SWITCH( TRUE(), ISBLANK(Change),BLANK(), Change>0,UNICHAR(8593), Change<0,UNICHAR(8595) )
+		displayFolder: PM
+
+	measure 'PM SOS Arrow Color' = VAR Change=[PM SOS Change] RETURN SWITCH( TRUE(), ISBLANK(Change),"#808080", Change>0,"#00B050", Change<0,"#FF0000", "#000000" )
+		displayFolder: PM
+
+	measure 'PM SOS Change' = [MTD SOS Facing %] - [PM SOS Facing %]
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: PM
+
+	measure 'PM SOS Facing %' = VAR CurrentDay = DAY(MAX(Calendar[Date])) VAR PrevMonthStart = DATE( YEAR(EOMONTH(MAX(Calendar[Date]), -1)), MONTH(EOMONTH(MAX(Calendar[Date]), -1)), 1 ) VAR PrevMonthEnd = PrevMonthStart + CurrentDay - 1 RETURN CALCULATE( [MTD SOS Facing %], DATESBETWEEN( Calendar[Date], PrevMonthStart, PrevMonthEnd ) )
+		displayFolder: PM
+
+	measure 'PM Unpaid Arrow' = VAR Change=[PM Unpaid Visibility Change] RETURN SWITCH( TRUE(), ISBLANK(Change),BLANK(), Change>0,UNICHAR(8593), Change<0,UNICHAR(8595) )
+		displayFolder: PM
+
+	measure 'PM Unpaid Arrow Color' = VAR Change=[PM Unpaid Visibility Change] RETURN SWITCH( TRUE(), ISBLANK(Change),"#808080", Change>0,"#00B050", Change<0,"#FF0000", "#000000" )
+		displayFolder: PM
+
+	measure 'PM Unpaid Visibility Avail. %' = VAR CurrentDay = DAY(MAX(Calendar[Date])) VAR PrevMonthStart = DATE( YEAR(EOMONTH(MAX(Calendar[Date]), -1)), MONTH(EOMONTH(MAX(Calendar[Date]), -1)), 1 ) VAR PrevMonthEnd = PrevMonthStart + CurrentDay - 1 RETURN CALCULATE( [MTD Unpaid Visibility Avail. %], DATESBETWEEN( Calendar[Date], PrevMonthStart, PrevMonthEnd ) )
+		displayFolder: PM
+
+	measure 'PM Unpaid Visibility Change' = [MTD Unpaid Visibility Avail. %] - [PM Unpaid Visibility Avail. %]
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: PM
+
+	measure 'PM Visibility Arrow' = VAR Change=[PM Visibility Change] RETURN SWITCH( TRUE(), ISBLANK(Change),BLANK(), Change>0,UNICHAR(8593), Change<0,UNICHAR(8595) )
+		displayFolder: PM
+
+	measure 'PM Visibility Arrow Color' = VAR Change=[PM Visibility Change] RETURN SWITCH( TRUE(), ISBLANK(Change),"#808080", Change>0,"#00B050", Change<0,"#FF0000", "#000000" )
+		displayFolder: PM
+
+	measure 'PM Visibility Avail. %' = VAR CurrentDay = DAY(MAX(Calendar[Date])) VAR PrevMonthStart = DATE( YEAR(EOMONTH(MAX(Calendar[Date]), -1)), MONTH(EOMONTH(MAX(Calendar[Date]), -1)), 1 ) VAR PrevMonthEnd = PrevMonthStart + CurrentDay - 1 RETURN CALCULATE( [MTD Visibility Avail. %], DATESBETWEEN( Calendar[Date], PrevMonthStart, PrevMonthEnd ) )
+		displayFolder: PM
+
+	measure 'PM Visibility Change' = [MTD Visibility Avail. %] - [PM Visibility Avail. %]
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: PM
+
+	measure 'PV Audited Visits (Store)' = CALCULATE ( COUNTROWS ( SUMMARIZE ( gold_paidvisibility, gold_paidvisibility[VisitDate], gold_paidvisibility[Username], gold_paidvisibility[LISStoreCode] ) ), gold_paidvisibility[App_AuditStatus] = "Audit", REMOVEFILTERS ( gold_paidvisibility[POSMCode] ), REMOVEFILTERS ( gold_paidvisibility[POSMName] ), REMOVEFILTERS ( gold_paidvisibility[POSMBrandName] ), REMOVEFILTERS ( gold_paidvisibility[YearMonthStorePOSMKey] ), REMOVEFILTERS ( gold_paidvisibility[DateUserStorePOSMKey] ) )
+		formatString: 0
+		displayFolder: Paid_visibility\Store x POSM Loss
+
+	measure 'PV Loss - Not Audited' = VAR _Loss = [PV Store-POSM Loss] RETURN IF ( NOT ISBLANK ( _Loss ), _Loss - [PV Loss - Not Available] )
+		formatString: #,0
+		displayFolder: Paid_visibility\Store x POSM Loss
+
+	measure 'PV Loss - Not Available' = VAR _Tgt = [PV Store-POSM Target] RETURN IF ( NOT ISBLANK ( _Tgt ), COALESCE ( CALCULATE ( COUNTROWS ( gold_paidvisibility ), gold_paidvisibility[App_AuditStatus] = "Audit", NOT ( gold_paidvisibility[Audit_Asset_POSM_Available] = "Yes" ), TREATAS ( VALUES ( bronze_paidmaster[POSMCode] ), gold_paidvisibility[POSMCode] ) ), 0 ) )
+		formatString: #,0
+		displayFolder: Paid_visibility\Store x POSM Loss
+
+	measure 'PV Loss Status' = VAR _Tgt = [PV Store-POSM Target] RETURN IF ( NOT ISBLANK ( _Tgt ), IF ( _Tgt - [PV Store-POSM Ach] > 0, "Loss", "OK" ) )
+		displayFolder: Paid_visibility\Store x POSM Loss
+
+	measure 'PV POSM Mapped (Store)' = IF ( HASONEVALUE ( bronze_storemaster[LIS Store Code] ), CALCULATE ( DISTINCTCOUNT ( bronze_paidmaster[POSMCode] ), CALCULATETABLE ( SUMMARIZE ( gold_paidvisibility, bronze_storemaster[MonthYearStoreKey] ), gold_paidvisibility[App_AuditStatus] = "Audit" ) ) )
+		formatString: #,0
+		displayFolder: Paid_visibility\Store x POSM Loss
+
+	measure 'PV Store-POSM Ach' = VAR _Tgt = [PV Store-POSM Target] RETURN IF ( NOT ISBLANK ( _Tgt ), COALESCE ( CALCULATE ( [MTD Visibility Avail Updated], TREATAS ( VALUES ( bronze_paidmaster[POSMCode] ), gold_paidvisibility[POSMCode] ) ), 0 ) )
+		formatString: #,0
+		displayFolder: Paid_visibility\Store x POSM Loss
+
+	measure 'PV Store-POSM Ach %' = DIVIDE ( [PV Store-POSM Ach], [PV Store-POSM Target] )
+		formatString: 0.0%;-0.0%;0.0%
+		displayFolder: Paid_visibility\Store x POSM Loss
+
+	measure 'PV Store-POSM Loss' = IF ( ISEMPTY ( gold_paidvisibility ), BLANK (), COALESCE ( [PV Store-POSM Target], 0 ) - COALESCE ( [MTD Visibility Avail Updated], 0 ) )
+		formatString: #,0
+		displayFolder: Paid_visibility\Store x POSM Loss
+
+	measure 'PV Store-POSM Target' = SUMX ( CALCULATETABLE ( SUMMARIZE ( gold_paidvisibility, bronze_storemaster[MonthYearStoreKey] ), gold_paidvisibility[App_AuditStatus] = "Audit" ), VAR _Visits = CALCULATE ( COUNTROWS ( SUMMARIZE ( gold_paidvisibility, gold_paidvisibility[VisitDate], gold_paidvisibility[Username], gold_paidvisibility[LISStoreCode] ) ), gold_paidvisibility[App_AuditStatus] = "Audit" ) VAR _Mapped = CALCULATE ( DISTINCTCOUNT ( bronze_paidmaster[POSMCode] ) ) RETURN IF ( _Mapped > 0, _Visits * _Mapped ) )
+		formatString: #,0
+		displayFolder: Paid_visibility\Store x POSM Loss
+
+	measure 'PV Stores with Loss' = COUNTROWS ( FILTER ( CALCULATETABLE ( SUMMARIZE ( gold_paidvisibility, bronze_storemaster[MonthYearStoreKey] ), gold_paidvisibility[App_AuditStatus] = "Audit" ), [PV Store-POSM Loss] > 0 ) )
+		formatString: #,0
+		displayFolder: Paid_visibility\Store x POSM Loss
+
+	measure 'Partially Covered Outlet' = COUNTX( SUMMARIZE( gold_coverage, gold_coverage[StoreCode], "Coverage", ROUND( DIVIDE( CALCULATE( COUNTROWS(gold_coverage), gold_coverage[Covered]="Y" ), CALCULATE( COUNTROWS(gold_coverage), gold_coverage[PJPType]="Planned" ) ),2 ) ), IF([Coverage]<1,1) )
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'Partially Visits Covered %' = ROUND( DIVIDE( [Partially Covered Outlet], [Total Plan Outlet], BLANK() ) ,2)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Coverage
+
+	measure 'Present Days' = CALCULATE ( COUNTROWS ( slv_userattendance ), slv_userattendance[Status] = "Present" )
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'Strike Days' = CALCULATE ( COUNTROWS ( slv_userattendance ), slv_userattendance[Status] = "Strike" )
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'Total Outlets' = DISTINCTCOUNT ( gold_sos[LISStoreCode] )
+		formatString: 0
+		displayFolder: SOS
+
+	measure 'Total Plan Outlet' = CALCULATE(DISTINCTCOUNT(gold_coverage[StoreCode]),gold_coverage[PJPType]="Planned")
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'Total Unique Outlet' = IF ( ISCROSSFILTERED ( bronze_usermaster ), DISTINCTCOUNT ( gold_coverage[StoreCode] ), IF ( ISFILTERED ( gold_coverage ) && ISEMPTY ( gold_coverage ), BLANK (), CALCULATE ( DISTINCTCOUNT ( bronze_storemaster[LIS Store Code] ), TREATAS ( SUMMARIZE ( 'Calendar', 'Calendar'[Year Text], 'Calendar'[Month Text] ), bronze_storemaster[Year], bronze_storemaster[Month] ) ) ) )
+		formatString: 0
+		displayFolder: Coverage
+
+	measure Vacant = VAR _ym = SUMMARIZE ( 'Calendar', 'Calendar'[Year Text], 'Calendar'[Month Text] ) RETURN CALCULATE ( DISTINCTCOUNT ( bronze_usermaster[Emp User ID] ), bronze_usermaster[Employee Status] = "Vacant", TREATAS ( _ym, bronze_usermaster[Year], bronze_usermaster[Month] ) )
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'Vacant %' = DIVIDE ( [Vacant Days], [MTD Planned Mandays] )
+		formatString: 0.0%
+		displayFolder: Mandays
+
+	measure 'Vacant Days' = CALCULATE ( SUM ( gold_userattendance[Vacant_Day] ), TREATAS ( SUMMARIZE ( 'Calendar', 'Calendar'[Year], 'Calendar'[Month Number] ), gold_userattendance[Year], gold_userattendance[Month] ) )
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'Week Off Days' = CALCULATE ( COUNTROWS ( slv_userattendance ), slv_userattendance[Status] IN { "Week Off", "WeekOff" } )
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'Daily Mandays Ach. %' = DIVIDE ( CALCULATE ( COUNTROWS ( slv_userattendance ), slv_userattendance[Status] IN {"Present","Week Off","WeekOff","Holiday","Compensatory Off","Strike","Meeting"} ), CALCULATE ( COUNTROWS ( slv_userattendance ), NOT ISBLANK ( slv_userattendance[Status] ) ) )
+		formatString: 0%
+		displayFolder: Mandays
+
+	measure 'Coverage Loss by Attendance %' = VAR st = SELECTEDVALUE ( 'Attendance Status'[Status] ) VAR k = CALCULATETABLE ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName], 'Calendar'[Date] ), FILTER ( ALL ( slv_userattendance[Status] ), slv_userattendance[Status] = st || ( st = "Week Off" && slv_userattendance[Status] = "WeekOff" ) ) ) VAR lost = CALCULATE ( [MTD Not Covered Count], TREATAS ( k, gold_coverage[EmpUserID], gold_coverage[VisitDate] ) ) RETURN IF ( HASONEVALUE ( 'Attendance Status'[Status] ), DIVIDE ( lost, [MTD Planned Visits] ) )
+		formatString: 0.0%
+		displayFolder: Coverage Loss % by Status
+
+	measure 'Merch Loss by Attendance %' = VAR st = SELECTEDVALUE ( 'Attendance Status'[Status] ) VAR k = CALCULATETABLE ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName], 'Calendar'[Date] ), FILTER ( ALL ( slv_userattendance[Status] ), slv_userattendance[Status] = st || ( st = "Week Off" && slv_userattendance[Status] = "WeekOff" ) ) ) VAR lost = CALCULATE ( [MTD Not Merchandised Count], TREATAS ( k, gold_coverage[EmpUserID], gold_coverage[VisitDate] ) ) RETURN IF ( HASONEVALUE ( 'Attendance Status'[Status] ), DIVIDE ( lost, COUNTROWS ( gold_coverage ) ) )
+		formatString: 0.0%
+		displayFolder: Merchandising Loss % by Status
+
+	measure 'MTD Not Covered %' = DIVIDE([MTD Not Covered Outlets],[MTD UNique Outlet],BLANK())
+		formatString: 0.0%
+		displayFolder: Coverage
+
+	measure 'MTD MSL Gap' = [MTD MSL Target] - [MTD MSL Availability]
+		formatString: #,0
+		displayFolder: MSL
+
+	measure 'MTD Free Loss %' = DIVIDE ( [MTD Unpaid Visibility Target] - [MTD Unpaid Visibility Exist], [MTD Unpaid Visibility Target] )
+		formatString: 0.0%
+		displayFolder: Free_visibility
+
+	measure 'MTD Paid Loss %' = DIVIDE ( [MTD Visibility Target Updated] - [MTD Visibility Avail Updated], [MTD Visibility Target Updated] )
+		formatString: 0.0%
+		displayFolder: Paid_visibility
+
+	measure 'Free Reason Share %' = DIVIDE ( [MTD Unpaid Visibility Target], CALCULATE ( [MTD Unpaid Visibility Target], REMOVEFILTERS ( gold_freevisibility[NonAvailabilityReason] ) ) )
+		formatString: 0.0%
+		displayFolder: Free_visibility
+
+	measure 'Report Title' = "Himalaya GT · Field Execution"
+		displayFolder: _Labels
+
+	measure 'Tile Mandays Detail' = FORMAT([MTD Achieved Mandays],"#,0") & " / " & FORMAT([MTD Planned Mandays],"#,0") & " mandays"
+		displayFolder: _Tiles
+
+	measure 'Tile Cov Detail' = FORMAT([MTD Covered Visits],"#,0") & " / " & FORMAT([MTD Planned Visits],"#,0") & " planned"
+		displayFolder: _Tiles
+
+	measure 'Tile Merch Detail' = FORMAT([MTD Merchandised Visits],"#,0") & " / " & FORMAT([MTD Planned Visits],"#,0") & " planned"
+		displayFolder: _Tiles
+
+	measure 'Tile MSL Detail' = FORMAT([MTD MSL Availability],"#,0") & " / " & FORMAT([MTD MSL Target],"#,0") & " SKUs"
+		displayFolder: _Tiles
+
+	measure 'Tile SOS Detail' = FORMAT([MTD Prod Facing],"#,0") & " / " & FORMAT([MTD Total Facing],"#,0") & " facings"
+		displayFolder: _Tiles
+
+	measure 'Tile Paid Detail' = FORMAT([MTD Visibility Avail Updated],"#,0") & " / " & FORMAT([MTD Visibility Target Updated],"#,0") & " POSM"
+		displayFolder: _Tiles
+
+	measure 'Tile Free Detail' = FORMAT([MTD Unpaid Visibility Exist],"#,0") & " / " & FORMAT([MTD Unpaid Visibility Target],"#,0") & " target"
+		displayFolder: _Tiles
+
+	measure 'Tile Mandays Delta' = VAR c=[MTD Mandays Ach. %] VAR p=[PM MTD Mandays Ach. %] VAR d=(c-p)*100 RETURN IF(ISBLANK(c),"Not loaded for this month yet",IF(ISBLANK(p),"No prior month", IF(d>=0,"▲ +","▼ ") & FORMAT(d,"0.0") & " pp vs LM"))
+		displayFolder: _Tiles
+
+	measure 'Tile Cov Delta' = VAR c=[MTD Covered Visits %] VAR p=[PM Covered Visits %] VAR d=(c-p)*100 RETURN IF(ISBLANK(c),"Not loaded for this month yet",IF(ISBLANK(p),"No prior month", IF(d>=0,"▲ +","▼ ") & FORMAT(d,"0.0") & " pp vs LM"))
+		displayFolder: _Tiles
+
+	measure 'Tile Merch Delta' = VAR c=[MTD Merchandised Visits %] VAR p=[PM Merchandised Visits %] VAR d=(c-p)*100 RETURN IF(ISBLANK(c),"Not loaded for this month yet",IF(ISBLANK(p),"No prior month", IF(d>=0,"▲ +","▼ ") & FORMAT(d,"0.0") & " pp vs LM"))
+		displayFolder: _Tiles
+
+	measure 'Tile MSL Delta' = VAR c=[MTD MSL Avail. %] VAR p=[PM MSL Avail. %] VAR d=(c-p)*100 RETURN IF(ISBLANK(c),"Not loaded for this month yet",IF(ISBLANK(p),"No prior month", IF(d>=0,"▲ +","▼ ") & FORMAT(d,"0.0") & " pp vs LM"))
+		displayFolder: _Tiles
+
+	measure 'Tile SOS Delta' = VAR c=[MTD SOS Facing %] VAR p=[PM SOS Facing %] VAR d=(c-p)*100 RETURN IF(ISBLANK(c),"Not loaded for this month yet",IF(ISBLANK(p),"No prior month", IF(d>=0,"▲ +","▼ ") & FORMAT(d,"0.0") & " pp vs LM"))
+		displayFolder: _Tiles
+
+	measure 'Tile Paid Delta' = VAR c=[MTD Visibility Avail. % Updated] VAR p=[PM Visibility Avail. % Updated] VAR d=(c-p)*100 RETURN IF(ISBLANK(c),"Not loaded for this month yet",IF(ISBLANK(p),"No prior month", IF(d>=0,"▲ +","▼ ") & FORMAT(d,"0.0") & " pp vs LM"))
+		displayFolder: _Tiles
+
+	measure 'Tile Free Delta' = VAR c=[MTD Unpaid Visibility Avail. %] VAR p=[PM Unpaid Visibility Avail. %] VAR d=(c-p)*100 RETURN IF(ISBLANK(c),"Not loaded for this month yet",IF(ISBLANK(p),"No prior month", IF(d>=0,"▲ +","▼ ") & FORMAT(d,"0.0") & " pp vs LM"))
+		displayFolder: _Tiles
+
+	measure 'Tile Mandays Color' = IF(ISBLANK([PM MTD Mandays Ach. %]),"#8A919C",IF([MTD Mandays Ach. %]>=[PM MTD Mandays Ach. %],"#006C10","#C22D2E"))
+		displayFolder: _Tiles
+
+	measure 'Tile Cov Color' = IF(ISBLANK([PM Covered Visits %]),"#8A919C",IF([MTD Covered Visits %]>=[PM Covered Visits %],"#006C10","#C22D2E"))
+		displayFolder: _Tiles
+
+	measure 'Tile Merch Color' = IF(ISBLANK([PM Merchandised Visits %]),"#8A919C",IF([MTD Merchandised Visits %]>=[PM Merchandised Visits %],"#006C10","#C22D2E"))
+		displayFolder: _Tiles
+
+	measure 'Tile MSL Color' = IF(ISBLANK([PM MSL Avail. %]) || ISBLANK([MTD MSL Avail. %]),"#8A919C",IF([MTD MSL Avail. %]>=[PM MSL Avail. %],"#006C10","#C22D2E"))
+		displayFolder: _Tiles
+
+	measure 'Tile SOS Color' = IF(ISBLANK([PM SOS Facing %]) || ISBLANK([MTD SOS Facing %]),"#8A919C",IF([MTD SOS Facing %]>=[PM SOS Facing %],"#006C10","#C22D2E"))
+		displayFolder: _Tiles
+
+	measure 'Tile Paid Color' = IF(ISBLANK([PM Visibility Avail. % Updated]) || ISBLANK([MTD Visibility Avail. % Updated]),"#8A919C",IF([MTD Visibility Avail. % Updated]>=[PM Visibility Avail. % Updated],"#006C10","#C22D2E"))
+		displayFolder: _Tiles
+
+	measure 'Tile Free Color' = IF(ISBLANK([PM Unpaid Visibility Avail. %]),"#8A919C",IF([MTD Unpaid Visibility Avail. %]>=[PM Unpaid Visibility Avail. %],"#006C10","#C22D2E"))
+		displayFolder: _Tiles
+
+	measure 'Active Filter Count' = VAR n = INT(ISFILTERED(bronze_storemaster[City])) + INT(ISFILTERED('Chain Map'[Chain Group])) + INT(ISFILTERED(bronze_storemaster[SO])) + INT(ISFILTERED(bronze_storemaster[ASM])) + INT(ISFILTERED(bronze_storemaster[Supervisor])) + INT(ISFILTERED(bronze_usermaster[Designation])) + INT(ISFILTERED(bronze_usermaster[City])) + INT(ISFILTERED(bronze_usermaster[SO])) + INT(ISFILTERED(bronze_usermaster[ASM])) + INT(ISFILTERED(bronze_usermaster[Supervisor Name])) + INT(ISFILTERED(bronze_usermaster[Employee Status])) RETURN "More filters" & IF(n>0, "  (" & n & ")", "")
+		displayFolder: _Tiles
+
+	measure 'MTD Not Covered Outlets' = [MTD UNique Outlet]-[MTD Unique Covered Stores]
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'MTD No Permission Visits' = [MTD Covered Visits]-[MTD Merchandised Visits]
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'MTD No Permission Visits %' = DIVIDE([MTD No Permission Visits],[MTD Planned Visits],BLANK())
+		displayFolder: Coverage
+
+	measure 'FTD Planned Visits' =
+			VAR __Maxdate = CALCULATE(MAX(gold_coverage[VisitDate]),ALL(gold_coverage))
+			RETURN
+			CALCULATE(
+				COUNTROWS(gold_coverage),
+				gold_coverage[VisitDate]=__Maxdate,
+			gold_coverage[NoPermissionReason]<>"Pjp Diverted By Sales Team",gold_coverage[NoPermissionReason]<>"PJP Diverted By PM")
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'FTD Covered Visits' =
+			VAR __Maxdate = CALCULATE(MAX(gold_coverage[VisitDate]),ALL(gold_coverage))
+			RETURN
+			CALCULATE(
+				COUNTROWS(gold_coverage),
+				gold_coverage[VisitDate]=__Maxdate,
+				gold_coverage[Covered]="Y",gold_coverage[NoPermissionReason]<>"Pjp Diverted By Sales Team",gold_coverage[NoPermissionReason]<>"Pjp Diverted By PM"
+			)
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'Present %' = DIVIDE([Present Days],[MTD Planned Mandays],BLANK())
+		displayFolder: Mandays
+
+	measure 'Week Off %' = DIVIDE(([Week Off Days]+[Comp Off Days]),[MTD Planned Mandays],BLANK())
+		displayFolder: Mandays
+
+	measure 'Holiday %' = DIVIDE([Holiday Days],[MTD Planned Mandays],0)
+		displayFolder: Mandays
+
+	measure 'FTD Planned Mandays' =
+			VAR __Maxdate = CALCULATE(MAX(slv_userattendance[Date]),ALL(slv_userattendance))
+			RETURN
+			CALCULATE(
+				COUNTROWS(slv_userattendance),slv_userattendance[EmployeeStatus]<>"InActive",slv_userattendance[Status]<>"Hold",
+				slv_userattendance[Date]=__Maxdate
+			)
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'FTD Achieved Mandays' =
+			VAR __Maxdate = CALCULATE(MAX(slv_userattendance[Date]),ALL(slv_userattendance))
+			RETURN
+			CALCULATE(
+				COUNTROWS(slv_userattendance),
+				slv_userattendance[Date]=__Maxdate,
+					slv_userattendance[Status]="Present"
+				)+
+			CALCULATE(
+				COUNTROWS(slv_userattendance),
+				slv_userattendance[Date]=__Maxdate,
+					slv_userattendance[Status] IN {"Week Off","WeekOff"}
+				)+
+			CALCULATE(
+				COUNTROWS(slv_userattendance),
+				slv_userattendance[Date]=__Maxdate,
+					slv_userattendance[Status]="Holiday"
+				)+CALCULATE(
+				COUNTROWS(slv_userattendance),
+				slv_userattendance[Date]=__Maxdate,
+					slv_userattendance[Status]="Strike")+CALCULATE(
+				COUNTROWS(slv_userattendance),
+				slv_userattendance[Date]=__Maxdate,
+					slv_userattendance[Status]="Compensatory Off")+CALCULATE(
+				COUNTROWS(slv_userattendance),
+				slv_userattendance[Date]=__Maxdate,
+					slv_userattendance[Status]="Meeting")
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'FTD Mandays Ach. %' = DIVIDE([FTD Achieved Mandays],[FTD Planned Mandays],BLANK())
+		displayFolder: Mandays
+
+	measure 'MTD Mandays Loss %' = IF([MTD Planned Mandays]=0,BLANK(),(1-[MTD Mandays Ach. %]))
+		displayFolder: Mandays
+
+	measure 'FTD Mandays Loss %' = IF([FTD Planned Mandays]=0,BLANK(),(1-[FTD Mandays Ach. %]))
+		displayFolder: Mandays
+
+	measure 'TGT Graph' = IF([MTD Planned Mandays]=0,BLANK(),1)
+		formatString: 0
+		displayFolder: Coverage
+
+	measure StoreStatus =
+			IF(
+			    ( ISCROSSFILTERED ( bronze_usermaster ) || ISFILTERED ( gold_coverage ) ) && ISEMPTY ( gold_coverage ),
+			    BLANK (),
+			    CALCULATE(DISTINCTCOUNT(bronze_storemaster[LIS Store Code]),bronze_storemaster[Store Status]="Active")
+			)
+		formatString: 0
+		displayFolder: Coverage
+
+	measure EmployeeStatus =
+			IF(
+			    ( ISCROSSFILTERED ( bronze_storemaster ) || ISFILTERED ( gold_coverage ) ) && ISEMPTY ( gold_coverage ),
+			    BLANK (),
+			    CALCULATE(DISTINCTCOUNT(bronze_usermaster[Emp User ID]),bronze_usermaster[Employee Status]<>"InActive")
+			)
+		formatString: 0
+		displayFolder: Mandays
+
+	measure 'MTD Avg. Actual SOS Facing%' =
+			ROUND(
+				AVERAGEX ( gold_sos, DIVIDE ( gold_sos[SelfFacingsDetected], gold_sos[CompetitionFacingsDetected] + gold_sos[SelfFacingsDetected] ) * 100 ),
+				0
+			)/100
+		displayFolder: SOS
+
+	measure 'FTD Total Facing' = ```
+			VAR __LastDate = CALCULATE(MAX(gold_sos[VisitDate]),ALL(gold_sos))
+			RETURN
+			CALCULATE(
+				ROUND(SUM(gold_sos[TotalFacings]),0),
+				gold_sos[VisitDate]=__LastDate
+			)
+			
+			```
+		formatString: 0
+		displayFolder: SOS
+
+	measure 'FTD Prod Facing' =
+			VAR __LastDate = CALCULATE(MAX(gold_sos[VisitDate]),ALL(gold_sos))
+			RETURN
+			CALCULATE(
+				SUM(gold_sos[Facings]),
+				gold_sos[VisitDate]=__LastDate
+			)
+		formatString: 0
+		displayFolder: SOS
+
+	measure 'FTD SOS Target %' =
+			VAR __LastDate = CALCULATE(MAX(gold_sos[VisitDate]),ALL(gold_sos))
+			RETURN
+			CALCULATE(
+				ROUND(AVERAGE(gold_sos[SOS_Target]),0),
+				gold_sos[VisitDate]=__LastDate
+			)/100
+		formatString: 0
+		displayFolder: SOS
+
+	measure 'FTD SOS Facing %' = ROUND(DIVIDE([FTD Prod Facing],[FTD Total Facing],BLANK()),2)
+		displayFolder: SOS
+
+	measure 'FTD Avg. SOS Facing %' =
+			VAR __LastDate = CALCULATE(MAX(gold_sos[VisitDate]),ALL(gold_sos))
+			RETURN
+			CALCULATE(
+				ROUND(AVERAGEX ( gold_sos, DIVIDE ( gold_sos[SelfFacingsDetected], gold_sos[CompetitionFacingsDetected] + gold_sos[SelfFacingsDetected] ) * 100 ),0),
+				gold_sos[VisitDate]=__LastDate
+			)/100
+		displayFolder: SOS
+
+	measure 'FTD Avg. SOS Ach. %' =
+			VAR __LastDate = CALCULATE(MAX(gold_sos[VisitDate]),ALL(gold_sos))
+			RETURN
+			CALCULATE(
+				ROUND(AVERAGEX ( gold_sos, DIVIDE ( gold_sos[SelfFacingsDetected], gold_sos[TotalFacings] ) ),0),
+				gold_sos[VisitDate]=__LastDate
+			)/100
+		displayFolder: SOS
+
+	measure '''>80% SOS Ach %''' =
+			COUNTX(
+				SUMMARIZE(
+				                 gold_sos,
+				                 gold_sos[LISStoreCode],
+				                 "SOS%",
+				                 [MTD Avg. SOS Ach. %]
+				),
+				IF([SOS%]>=0.8,1)
+			)
+		formatString: 0
+		displayFolder: SOS
+
+	measure 'MTD SOS Facing Loss %' = IF([MTD Total Facing]=0,BLANK(),1-[MTD SOS Facing %])
+		displayFolder: SOS
+
+	measure 'FTD SOS Facing Loss %' = IF([FTD Total Facing]=0,BLANK(),1-[FTD SOS Facing %])
+		displayFolder: SOS
+
+	measure 'MTD Avg. SOS Ach. Loss%' = IF([MTD Total Facing]=0,BLANK(),1-[MTD Avg. SOS Ach. %])
+		formatString: 0
+		displayFolder: SOS
+
+	measure 'FTD Avg. SOS Ach. Loss%' = IF([FTD Total Facing]=0,BLANK(),1-[FTD Avg. SOS Ach. %])
+		formatString: 0
+		displayFolder: SOS
+
+	measure 'Count of Stores Achieving Target' =
+			SUMX(
+			    VALUES(gold_sos[LISStoreCode]),
+			    VAR Achieved =
+			        MAXX(
+			            VALUES(gold_sos[CategoryTrackingName]),
+			            IF([MTD SOS Facing %] >= [MTD Avg. SOS Target%], 1, 0)
+			        )
+			    RETURN Achieved
+			)
+		formatString: 0
+		displayFolder: SOS
+
+	measure 'MTD Avg. Actual SOS Ach. Loss%' = IF([MTD Total Facing]=0,BLANK(),1-[MTD Avg. Actual SOS Facing%])
+		formatString: 0
+		displayFolder: SOS
+
+	measure '>60% SOS%' =
+			COUNTX(
+				SUMMARIZE(
+				                 gold_sos,
+				                 gold_sos[LISStoreCode],
+				                 "SOS%",
+				                 [MTD Avg. Actual SOS Facing%]
+				),
+				IF([SOS%]>=0.6,1)
+			)
+		formatString: 0
+		displayFolder: SOS
+
+	measure 'Avg. Total Facing' = AVERAGEX(VALUES(gold_sos[LISStoreCode]),[MTD Total Facing])
+		displayFolder: SOS
+
+	measure 'Avg. Prod Facing' = AVERAGEX(VALUES(gold_sos[LISStoreCode]),[MTD Prod Facing])
+		displayFolder: SOS
+
+	measure 'FTD Unpaid Visibility Target' =
+			VAR __LD = CALCULATE(MAX(gold_freevisibility[VisitDateTime]),ALL(gold_freevisibility))
+			RETURN
+			
+			CALCULATE(
+				COUNTROWS(gold_freevisibility),
+				gold_freevisibility[VisitDateTime]=__LD
+			)
+		formatString: 0
+		displayFolder: Free_visibility
+
+	measure 'FTD Unpaid Visibility Exist' =
+			VAR __LD = CALCULATE(MAX(gold_freevisibility[VisitDateTime]),ALL(gold_freevisibility))
+			RETURN
+			
+			CALCULATE(
+				COUNTROWS(gold_freevisibility),
+				gold_freevisibility[IsAvailable]="Yes",
+				gold_freevisibility[VisitDateTime]=__LD
+			)
+		formatString: 0
+		displayFolder: Free_visibility
+
+	measure 'FTD Unpaid Visibility Avail.%' = ROUND(DIVIDE([FTD Unpaid Visibility Exist],[FTD Unpaid Visibility Target],BLANK()),2)
+		displayFolder: Free_visibility
+
+	measure 'FTD Unpaid Visibility Avail. Loss %' = IF([FTD Unpaid Visibility Target]=0,BLANK(),1-[FTD Unpaid Visibility Avail.%])
+		displayFolder: Free_visibility
+
+	measure 'Unpaid Visibility Target (Last Visit)' = ```
+			SUMX(VALUES(gold_freevisibility[LisStoreCode]),
+			VAR _LV= CALCULATE(MAX(gold_freevisibility[VisitDateTime]))
+			RETURN 
+			CALCULATE(DISTINCTCOUNT(gold_freevisibility[IsAvailable]),
+			gold_freevisibility[VisitDateTime] = _LV))
+			```
+		formatString: 0
+		displayFolder: Free_visibility
+
+	measure 'Unpaid Visibility Avail. (Last Visit)' = ```
+			SUMX(VALUES(gold_freevisibility[LisStoreCode]),
+			VAR _LV= CALCULATE(MAX(gold_freevisibility[VisitDateTime]))
+			RETURN 
+			CALCULATE(DISTINCTCOUNT(gold_freevisibility[VisibilityType]),
+			gold_freevisibility[IsAvailable]="Yes",
+			gold_freevisibility[VisitDateTime] = _LV))
+			```
+		formatString: 0
+		displayFolder: Free_visibility
+
+	measure 'Unpaid Visibility Avail. (Last Visit)%' = DIVIDE([Unpaid Visibility Avail. (Last Visit)],[Unpaid Visibility Target (Last Visit)],BLANK())
+		displayFolder: Free_visibility
+
+	measure 'Unpaid Visibility Avail. Loss (Last Visit) %' = IF([Unpaid Visibility Target (Last Visit)]=0,BLANK(),1-[Unpaid Visibility Avail. (Last Visit)%])
+		displayFolder: Free_visibility
+
+	measure 'FTD Unique Assets Available' =
+			VAR __LD =
+			    CALCULATE(
+			        MAX(gold_freevisibility[VisitDateTime]),
+			        ALL(gold_freevisibility)
+			    )
+			
+			RETURN
+			SUMX(
+			    VALUES(gold_freevisibility[LisStoreCode]),
+			    CALCULATE(
+			        COUNTROWS(
+			            SUMMARIZE(
+			                FILTER(
+			                    gold_freevisibility,
+			                    gold_freevisibility[IsAvailable] = "Yes"
+			                        && gold_freevisibility[VisitDateTime] = __LD
+			                ),
+			                gold_freevisibility[VisibilityType],
+			                gold_freevisibility[VisibilityBrand]
+			            )
+			        )
+			    )
+			)
+		formatString: 0
+		displayFolder: Free_visibility
+
+	measure 'FTD Visibility Target' =
+			VAR __LD = CALCULATE(MAX(gold_paidvisibility[VisitDate]),ALL(gold_paidvisibility))
+			RETURN
+			CALCULATE(
+				COUNTROWS(gold_paidvisibility),
+				gold_paidvisibility[VisitDate]=__LD
+			)
+		formatString: 0
+		displayFolder: Paid_visibility
+
+	measure 'FTD Visibility Exist' =
+			VAR __LD = CALCULATE(MAX(gold_paidvisibility[VisitDate]),ALL(gold_paidvisibility))
+			RETURN
+			CALCULATE(
+				COUNTROWS(gold_paidvisibility),
+				gold_paidvisibility[Audit_Asset_POSM_Available]="Yes",
+				gold_paidvisibility[VisitDate]=__LD
+			)
+		formatString: 0
+		displayFolder: Paid_visibility
+
+	measure 'FTD Visibility Avail. %' = ROUND(DIVIDE([FTD Visibility Exist],[FTD Visibility Target],BLANK()),2)
+		displayFolder: Paid_visibility
+
+	measure 'FTD Visibility Avail. Loss %' = IF([FTD Visibility Target]=0,BLANK(),1-[FTD Visibility Avail. %])
+		displayFolder: Paid_visibility
+
+	measure 'Paid Visibility Target (Last Visit)' = ```
+			SUMX(VALUES(gold_paidvisibility[LISStoreCode]),
+			VAR _LV= CALCULATE(MAX(gold_paidvisibility[VisitDate]))
+			RETURN 
+			CALCULATE(DISTINCTCOUNT(gold_paidvisibility[POSMCode]),
+			gold_paidvisibility[VisitDate] = _LV))
+			```
+		formatString: 0
+		displayFolder: Paid_visibility
+
+	measure 'FTD MSL Target' =
+			VAR __LD = CALCULATE(MAX(gold_msl[VisitDate]),ALL(gold_msl))
+			RETURN
+			CALCULATE(
+				COUNTROWS(gold_msl),
+				gold_msl[MSLStatus]="Yes",
+				gold_msl[VisitDate]=__LD
+			)
+		formatString: 0
+		displayFolder: MSL
+
+	measure 'Avg. MSL Avail. %' = ROUND(DIVIDE([Avg. No. Of MSL SKU Available],[No. Of Unique MSL SKU Mapped],BLANK()),2)
+		displayFolder: MSL
+
+	measure 'MTD MSL Avail. Loss %' = IF([MTD MSL Target]=0,BLANK(),1-[MTD MSL Avail. %])
+		displayFolder: MSL
+
+	measure 'Avg. MSL Avail. Loss %' = IF([MTD MSL Target]=0,BLANK(),1-[Avg. MSL Avail. %])
+		displayFolder: MSL
+
+	measure 'Unique MSL Target' = CALCULATE(DISTINCTCOUNT(bronze_productmaster[LIS ProductCode]))
+		formatString: 0
+		displayFolder: MSL
+
+	measure 'Avg MSL per Store' =
+			DIVIDE(
+			    COUNTROWS(
+			        CALCULATETABLE(
+			            SUMMARIZE(
+			                gold_msl,
+			                gold_msl[LISStoreCode],
+			                gold_msl[ProductCode]
+			            ),
+			            gold_msl[MSLStatus] = "Yes"
+			        )
+			    ),
+			    COUNTROWS(
+			        CALCULATETABLE(
+			            VALUES(gold_msl[LISStoreCode]),
+			            gold_msl[MSLStatus] = "Yes"
+			        )
+			    )
+			)
+		displayFolder: MSL
+
+	measure 'Ach % (Last Visit vs Target)' =
+			DIVIDE(
+			    [Avg. No. Of MSL SKU Available],
+			    [Avg MSL per Store],
+			    0
+			)
+		displayFolder: MSL
+
+	measure 'Avg. MSL Avail. Loss%' = IF([Avg MSL per Store]=0,BLANK(),1-[Ach % (Last Visit vs Target)])
+		displayFolder: MSL
+
+	measure '>60% MSL SKU Availability' =
+			COUNTX(
+			SUMMARIZE(
+			                     gold_msl,
+			                     gold_msl[LISStoreCode],
+			                     "Availability%",
+			                     [Ach % (Last Visit vs Target)]
+			),
+			IF([Availability%]>=0.6,1))
+		formatString: 0
+		displayFolder: MSL
+
+	measure 'FTD MSL Availability' = ```
+			VAR __LD = CALCULATE(MAX(gold_msl[VisitDate]),ALL(gold_msl))
+			RETURN
+			CALCULATE(
+				COUNTROWS(gold_msl),
+				gold_msl[MSLStatus]="Yes",
+				gold_msl[VisitDate]=__LD,
+				gold_msl[Quantity]>0
+			)
+			
+			```
+		formatString: 0
+		displayFolder: MSL
+
+	measure 'FTD MSL Avail. %' = ROUND(DIVIDE([FTD MSL Availability],[FTD MSL Target],BLANK()),2)
+		displayFolder: MSL
+
+	measure 'FTD MSL Avail. Loss %' = IF([FTD MSL Target]=0,BLANK(),1-[FTD MSL Avail. %])
+		displayFolder: MSL
+
+	measure 'MTD Covered Visits Loss %' = IF([MTD Planned Visits]=0,BLANK(),(1-[MTD Covered Visits %]))
+		displayFolder: Coverage
+
+	measure 'Budgeted Employee VS LM' =
+			
+			VAR LM_Emp = CALCULATE(
+			    DISTINCTCOUNT(slv_userattendance[UserName]),
+				slv_userattendance[EmployeeStatus]<>"InActive",DATEADD(Calendar[Date],-1,MONTH)
+			    )
+			
+			VAR ChangePct = DIVIDE([Budgeted Emp.]-LM_Emp,LM_Emp)
+			
+			RETURN
+			IF(ChangePct>=0, UNICHAR(8593), UNICHAR(8595))
+			& " "&FORMAT(ABS(ChangePct),"0.0%")&" vs LM"
+		displayFolder: Mandays
+
+	measure 'MTD Total Outlet' = count(gold_coverage[StoreCode])
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'NC Absent' = VAR k = CALCULATETABLE ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName], 'Calendar'[Date] ), slv_userattendance[Status] IN {"Absent"} ) RETURN CALCULATE ( COUNTROWS ( gold_coverage ), gold_coverage[Covered] = "N", TREATAS ( k, gold_coverage[EmpUserID], gold_coverage[VisitDate] ) )
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'NC Leave' = VAR k = CALCULATETABLE ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName], 'Calendar'[Date] ), slv_userattendance[Status] IN {"Leave"} ) RETURN CALCULATE ( COUNTROWS ( gold_coverage ), gold_coverage[Covered] = "N", TREATAS ( k, gold_coverage[EmpUserID], gold_coverage[VisitDate] ) )
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'NC Vacant' = VAR k = CALCULATETABLE ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName], 'Calendar'[Date] ), ISBLANK ( slv_userattendance[Status] ) ) RETURN CALCULATE ( COUNTROWS ( gold_coverage ), gold_coverage[Covered] = "N", TREATAS ( k, gold_coverage[EmpUserID], gold_coverage[VisitDate] ) )
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'Non PJP Visits' =
+			CALCULATE(
+				COUNTROWS(gold_coverage),
+				gold_coverage[Covered]="Y",gold_coverage[PJPType]="Unplanned"
+			,gold_coverage[NoPermissionReason]<>"Pjp Diverted By Sales Team",gold_coverage[NoPermissionReason]<>"Pjp Diverted By PM")
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'PJP Visits' =
+			CALCULATE(
+				COUNTROWS(gold_coverage),
+				gold_coverage[Covered]="Y",gold_coverage[PJPType]="Planned"
+			,gold_coverage[NoPermissionReason]<>"Pjp Diverted By Sales Team",gold_coverage[NoPermissionReason]<>"Pjp Diverted By PM")
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'MTD Merchandised Visit Loss %' = IF([MTD Planned Visits]=0,BLANK(),1-[MTD Merchandised Visits %])
+		displayFolder: Coverage
+
+	measure 'Unique Coverage Loss %' = IF([MTD UNique Outlet]=0,BLANK(),1-[MTD Unique Coverage %])
+		displayFolder: Coverage
+
+	measure 'FTD Planned Visit' =
+			VAR __Maxdate = CALCULATE(MAX(gold_coverage[VisitDate]),ALL(gold_coverage))
+			RETURN
+			CALCULATE(
+				COUNTROWS(gold_coverage),
+				gold_coverage[VisitDate]=__Maxdate,
+			gold_coverage[NoPermissionReason]<>"Pjp Diverted By Sales Team",gold_coverage[NoPermissionReason]<>"PJP Diverted By PM")
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'Not Covered' = [MTD Not Covered Visits]-[NC Absent]-[NC Leave]-[NC Vacant]
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'FTD Merchandised Visits' = ```
+			VAR __Maxdate = CALCULATE(MAX(gold_coverage[VisitDate]),ALL(gold_coverage))
+			RETURN
+			CALCULATE(
+				COUNTROWS(gold_coverage),
+				gold_coverage[VisitDate]=__Maxdate,
+				gold_coverage[Merchandised]="Y"
+				
+			)
+			```
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'FTD Not Covered Visits' = [FTD Planned Visits]-[FTD Covered Visits]
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'FTD No Permission Visits' = [FTD Covered Visits]-[FTD Merchandised Visits]
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'FTD Covered Visits %' = DIVIDE([FTD Covered Visits],[FTD Planned Visits],BLANK())
+		displayFolder: Coverage
+
+	measure 'FTD Merchandised Visits %' = DIVIDE([FTD Merchandised Visits],[FTD Planned Visits],BLANK())
+		displayFolder: Coverage
+
+	measure 'FTD Not Covered Visits %' = DIVIDE([FTD Not Covered Visits],[FTD Planned Visits],BLANK())
+		displayFolder: Coverage
+
+	measure 'FTD No Permission Visits %' = DIVIDE([FTD No Permission Visits],[FTD Planned Visits],BLANK())
+		displayFolder: Coverage
+
+	measure 'FTD No Permission Visit %' = DIVIDE([FTD No Permission Visits],[FTD Planned Visits],BLANK())
+		displayFolder: Coverage
+
+	measure 'Average time spend (per store)' = VAR t = CALCULATETABLE ( ADDCOLUMNS ( SUMMARIZE ( gold_coverage, gold_coverage[StoreCode], gold_coverage[EmpUserID], gold_coverage[VisitDate] ), "TimeTaken", VAR x = CALCULATE ( MAXX ( gold_coverage, IFERROR ( TIMEVALUE ( gold_coverage[EndTime] ), BLANK () ) ) - MINX ( gold_coverage, IFERROR ( TIMEVALUE ( gold_coverage[StartTime] ), BLANK () ) ) ) RETURN IF ( x <= 0, BLANK (), x ) ), gold_coverage[Covered] = "Y", gold_coverage[Merchandised] = "Y" ) RETURN FORMAT ( AVERAGEX ( t, [TimeTaken] ), "HH:MM" )
+		displayFolder: Coverage
+
+	measure 'MTD Covered Visits (Planned)' =
+			CALCULATE(
+				COUNTROWS(gold_coverage),
+				gold_coverage[Covered]="Y",
+				gold_coverage[PJPType]="Planned"
+			)
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'MTD Covered Visits (Unplanned)' =
+			CALCULATE(
+				COUNTROWS(gold_coverage),
+				gold_coverage[Covered]="Y",
+				gold_coverage[PJPType]="Unplanned"
+			)
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'FTD Covered Visits Loss %' = IF([FTD Planned Visits]=0,BLANK(),(1-[FTD Covered Visits %]))
+		displayFolder: Coverage
+
+	measure 'FTD Merchandised Visit Loss %' = IF([FTD Planned Visits]=0,BLANK(),1-[FTD Merchandised Visits %])
+		displayFolder: Coverage
+
+	measure 'Unique Merchandising Loss %' = IF([MTD Planned Outlet]=0,BLANK(),1-[MTD Unique Merchandised %])
+		displayFolder: Coverage
+
+	measure 'MTD Planned Outlet' = DISTINCTCOUNT(gold_coverage[StoreCode])
+		formatString: 0
+		displayFolder: Coverage
+
+	measure Absent% = DIVIDE([NC Absent],[MTD Planned Visits],BLANK())
+		displayFolder: Coverage
+
+	measure Leave% = DIVIDE([NC Leave],[MTD Planned Visits],BLANK())
+		displayFolder: Coverage
+
+	measure Vacant% = DIVIDE([NC Vacant],[MTD Planned Visits],BLANK())
+		displayFolder: Coverage
+
+	measure 'Not Covered%' = DIVIDE([Not Covered],[MTD Planned Visits],BLANK())
+		displayFolder: Coverage
+
+	measure 'Non PJP Visits %' = DIVIDE([Non PJP Visits],[MTD Planned Visits],BLANK())
+		displayFolder: Coverage
+
+	measure 'PJP Visits %' = DIVIDE([PJP Visits],[MTD Planned Visits],BLANK())
+		displayFolder: Coverage
+
+	measure 'Trend Delta - Coverage' =
+			VAR _dates = ALLSELECTED(Calendar[Date])
+			VAR _last = CALCULATE(MAX(Calendar[Date]), FILTER(_dates, NOT ISBLANK(DIVIDE([MTD Covered Visits],[MTD Planned Visits]))))
+			VAR _prev = CALCULATE(MAX(Calendar[Date]), FILTER(_dates, Calendar[Date] < _last && NOT ISBLANK(DIVIDE([MTD Covered Visits],[MTD Planned Visits]))))
+			VAR _td = CALCULATE(DIVIDE([MTD Covered Visits],[MTD Planned Visits]), Calendar[Date] = _last)
+			VAR _yd = CALCULATE(DIVIDE([MTD Covered Visits],[MTD Planned Visits]), Calendar[Date] = _prev)
+			RETURN _td - _yd
+		formatString: ▲ 0.0%;▼ 0.0%;0.0%
+		displayFolder: _Trend
+
+	measure 'Trend Delta - Mandays' =
+			VAR _dates = ALLSELECTED(Calendar[Date])
+			VAR _last = CALCULATE(MAX(Calendar[Date]), FILTER(_dates, NOT ISBLANK(DIVIDE([MTD Achieved Mandays],[MTD Planned Mandays]))))
+			VAR _prev = CALCULATE(MAX(Calendar[Date]), FILTER(_dates, Calendar[Date] < _last && NOT ISBLANK(DIVIDE([MTD Achieved Mandays],[MTD Planned Mandays]))))
+			VAR _td = CALCULATE(DIVIDE([MTD Achieved Mandays],[MTD Planned Mandays]), Calendar[Date] = _last)
+			VAR _yd = CALCULATE(DIVIDE([MTD Achieved Mandays],[MTD Planned Mandays]), Calendar[Date] = _prev)
+			RETURN _td - _yd
+		formatString: ▲ 0.0%;▼ 0.0%;0.0%
+		displayFolder: _Trend
+
+	measure 'Trend Delta - Merchandiser' =
+			VAR _dates = ALLSELECTED(Calendar[Date])
+			VAR _last = CALCULATE(MAX(Calendar[Date]), FILTER(_dates, NOT ISBLANK(DIVIDE([MTD Merchandised Visits],[MTD Planned Visits]))))
+			VAR _prev = CALCULATE(MAX(Calendar[Date]), FILTER(_dates, Calendar[Date] < _last && NOT ISBLANK(DIVIDE([MTD Merchandised Visits],[MTD Planned Visits]))))
+			VAR _td = CALCULATE(DIVIDE([MTD Merchandised Visits],[MTD Planned Visits]), Calendar[Date] = _last)
+			VAR _yd = CALCULATE(DIVIDE([MTD Merchandised Visits],[MTD Planned Visits]), Calendar[Date] = _prev)
+			RETURN _td - _yd
+		formatString: ▲ 0.0%;▼ 0.0%;0.0%
+		displayFolder: _Trend
+
+	measure 'Trend Delta - Free' =
+			VAR _dates = ALLSELECTED(Calendar[Date])
+			VAR _last = CALCULATE(MAX(Calendar[Date]), FILTER(_dates, NOT ISBLANK(DIVIDE([MTD Unpaid Visibility Exist],[MTD Unpaid Visibility Target]))))
+			VAR _prev = CALCULATE(MAX(Calendar[Date]), FILTER(_dates, Calendar[Date] < _last && NOT ISBLANK(DIVIDE([MTD Unpaid Visibility Exist],[MTD Unpaid Visibility Target]))))
+			VAR _td = CALCULATE(DIVIDE([MTD Unpaid Visibility Exist],[MTD Unpaid Visibility Target]), Calendar[Date] = _last)
+			VAR _yd = CALCULATE(DIVIDE([MTD Unpaid Visibility Exist],[MTD Unpaid Visibility Target]), Calendar[Date] = _prev)
+			RETURN _td - _yd
+		formatString: ▲ 0.0%;▼ 0.0%;0.0%
+		displayFolder: _Trend
+
+	measure 'Trend Delta - Paid' =
+			VAR _dates = ALLSELECTED(Calendar[Date])
+			VAR _last = CALCULATE(MAX(Calendar[Date]), FILTER(_dates, NOT ISBLANK(DIVIDE([MTD Visibility Avail],[MTD Visibility Target]))))
+			VAR _prev = CALCULATE(MAX(Calendar[Date]), FILTER(_dates, Calendar[Date] < _last && NOT ISBLANK(DIVIDE([MTD Visibility Avail],[MTD Visibility Target]))))
+			VAR _td = CALCULATE(DIVIDE([MTD Visibility Avail],[MTD Visibility Target]), Calendar[Date] = _last)
+			VAR _yd = CALCULATE(DIVIDE([MTD Visibility Avail],[MTD Visibility Target]), Calendar[Date] = _prev)
+			RETURN _td - _yd
+		formatString: ▲ 0.0%;▼ 0.0%;0.0%
+		displayFolder: _Trend
+
+	measure 'Trend Delta - MSL' =
+			VAR _dates = ALLSELECTED(Calendar[Date])
+			VAR _last = CALCULATE(MAX(Calendar[Date]), FILTER(_dates, NOT ISBLANK(DIVIDE([MTD MSL Availability],[MTD MSL Target]))))
+			VAR _prev = CALCULATE(MAX(Calendar[Date]), FILTER(_dates, Calendar[Date] < _last && NOT ISBLANK(DIVIDE([MTD MSL Availability],[MTD MSL Target]))))
+			VAR _td = CALCULATE(DIVIDE([MTD MSL Availability],[MTD MSL Target]), Calendar[Date] = _last)
+			VAR _yd = CALCULATE(DIVIDE([MTD MSL Availability],[MTD MSL Target]), Calendar[Date] = _prev)
+			RETURN _td - _yd
+		formatString: ▲ 0.0%;▼ 0.0%;0.0%
+		displayFolder: _Trend
+
+	measure 'Trend Delta - SOS' =
+			VAR _dates = ALLSELECTED(Calendar[Date])
+			VAR _last = CALCULATE(MAX(Calendar[Date]), FILTER(_dates, NOT ISBLANK(DIVIDE([MTD Prod Facing],[MTD Total Facing]))))
+			VAR _prev = CALCULATE(MAX(Calendar[Date]), FILTER(_dates, Calendar[Date] < _last && NOT ISBLANK(DIVIDE([MTD Prod Facing],[MTD Total Facing]))))
+			VAR _td = CALCULATE(DIVIDE([MTD Prod Facing],[MTD Total Facing]), Calendar[Date] = _last)
+			VAR _yd = CALCULATE(DIVIDE([MTD Prod Facing],[MTD Total Facing]), Calendar[Date] = _prev)
+			RETURN _td - _yd
+		formatString: ▲ 0.0%;▼ 0.0%;0.0%
+		displayFolder: _Trend
+
+	measure 'Trend Color - Coverage' = IF([Trend Delta - Coverage] >= 0, "#2E7D32", "#C62828")
+		displayFolder: _Trend
+
+	measure 'Trend Color - Mandays' = IF([Trend Delta - Mandays] >= 0, "#2E7D32", "#C62828")
+		displayFolder: _Trend
+
+	measure 'Trend Color - Merchandiser' = IF([Trend Delta - Merchandiser] >= 0, "#2E7D32", "#C62828")
+		displayFolder: _Trend
+
+	measure 'Trend Color - Free' = IF([Trend Delta - Free] >= 0, "#2E7D32", "#C62828")
+		displayFolder: _Trend
+
+	measure 'Trend Color - Paid' = IF([Trend Delta - Paid] >= 0, "#2E7D32", "#C62828")
+		displayFolder: _Trend
+
+	measure 'Trend Color - MSL' = IF([Trend Delta - MSL] >= 0, "#2E7D32", "#C62828")
+		displayFolder: _Trend
+
+	measure 'Trend Color - SOS' = IF([Trend Delta - SOS] >= 0, "#2E7D32", "#C62828")
+		displayFolder: _Trend
+
+	measure 'Visits per Manday' = DIVIDE([MTD Covered Visits], [MTD Achieved Mandays], BLANK())
+		formatString: 0.00
+		displayFolder: _Productivity
+
+	measure 'Loss %' = VAR loss = CALCULATE(COUNTROWS(gold_paidvisibility), gold_paidvisibility[App_NonAvailabilityReason]<>"NULL") RETURN DIVIDE(loss,[MTD Visibility Target])
+		displayFolder: Paid_visibility
+
+	measure 'MTD NonVisibility' = CALCULATE(COUNTROWS(gold_paidvisibility), gold_paidvisibility[App_NonAvailabilityReason]<>"")
+		displayFolder: Paid_visibility
+
+	measure 'MTD Not Avail. %' = ```
+			ROUND(DIVIDE([MTD NonVisibility],[MTD Visibility Target],BLANK()),2) 
+			```
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Paid_visibility
+
+	measure 'Mandays Ach% vs LM' =
+			VAR CurrentAchPct = [MTD Mandays Ach. %]
+			VAR LMAchPct = CALCULATE([MTD Mandays Ach. %], DATEADD(Calendar[Date], -1, MONTH))
+			VAR ChangePct = DIVIDE(CurrentAchPct - LMAchPct, LMAchPct)
+			RETURN
+			IF(ISBLANK(LMAchPct), BLANK(), IF(ChangePct >= 0, UNICHAR(8593), UNICHAR(8595)) & " " & FORMAT(ABS(ChangePct), "0.0%") & " vs LM")
+		displayFolder: Mandays
+
+	measure 'Mandays Color' = IF([PM Mandays Change] >= 0, "#00B050", "#FF0000")
+		displayFolder: Mandays
+
+	measure 'Available POSMs (Last Visit)' =
+			VAR LastVisitDate = CALCULATE(MAX(gold_paidvisibility[VisitDate]), ALLEXCEPT(gold_paidvisibility, gold_paidvisibility[LISStoreCode]))
+			RETURN
+			CALCULATE(DISTINCTCOUNT(gold_paidvisibility[POSMCode]), gold_paidvisibility[VisitDate] = LastVisitDate, gold_paidvisibility[Audit_Asset_POSM_Available] = "Yes")
+		formatString: 0
+		displayFolder: Paid_visibility
+
+	measure 'Target POSMs (Last Visit)' =
+			VAR LastVisitDate = CALCULATE(MAX(gold_paidvisibility[VisitDate]), ALLEXCEPT(gold_paidvisibility, gold_paidvisibility[LISStoreCode]))
+			RETURN
+			CALCULATE(DISTINCTCOUNT(gold_paidvisibility[POSMCode]), gold_paidvisibility[VisitDate] = LastVisitDate)
+		formatString: 0
+		displayFolder: Paid_visibility
+
+	measure SOS_ACh = ([MTD Prod Facing]/[MTD Total Facing])*100
+		displayFolder: SOS
+
+	measure test_planned = CALCULATE(SUM(gold_userattendance[Planned_Mandays]), bronze_usermaster[Employee Status] <> "Inactive")
+		formatString: 0
+		displayFolder: Mandays
+
+	measure Test_ach = CALCULATE(SUM(gold_userattendance[Ach_Mandays]), bronze_usermaster[Employee Status] <> "Inactive")
+		formatString: 0
+		displayFolder: Mandays
+
+	measure Testach% = [Test_ach]/[test_planned]
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Mandays
+
+	measure 'MTD Coverage Loss % - Absent' = VAR k = CALCULATETABLE ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName], 'Calendar'[Date] ), slv_userattendance[Status] IN {"Absent"} ) RETURN DIVIDE ( CALCULATE ( COUNTROWS ( gold_coverage ), gold_coverage[Covered] = "N", TREATAS ( k, gold_coverage[EmpUserID], gold_coverage[VisitDate] ) ), COUNTROWS ( gold_coverage ), BLANK () )
+		formatString: 0%;-0%;0%
+		displayFolder: Coverage Loss % by Status
+
+	measure 'MTD Coverage Loss % - Leave' = VAR k = CALCULATETABLE ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName], 'Calendar'[Date] ), slv_userattendance[Status] IN {"Leave"} ) RETURN DIVIDE ( CALCULATE ( COUNTROWS ( gold_coverage ), gold_coverage[Covered] = "N", TREATAS ( k, gold_coverage[EmpUserID], gold_coverage[VisitDate] ) ), COUNTROWS ( gold_coverage ), BLANK () )
+		formatString: 0%;-0%;0%
+		displayFolder: Coverage Loss % by Status
+
+	measure 'MTD Coverage Loss % - Vacant' = VAR k = CALCULATETABLE ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName], 'Calendar'[Date] ), ISBLANK ( slv_userattendance[Status] ) ) RETURN DIVIDE ( CALCULATE ( COUNTROWS ( gold_coverage ), gold_coverage[Covered] = "N", TREATAS ( k, gold_coverage[EmpUserID], gold_coverage[VisitDate] ) ), COUNTROWS ( gold_coverage ), BLANK () )
+		formatString: 0%;-0%;0%
+		displayFolder: Coverage Loss % by Status
+
+	measure 'MTD Coverage Loss % - Holiday' = VAR k = CALCULATETABLE ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName], 'Calendar'[Date] ), slv_userattendance[Status] IN {"Holiday"} ) RETURN DIVIDE ( CALCULATE ( COUNTROWS ( gold_coverage ), gold_coverage[Covered] = "N", TREATAS ( k, gold_coverage[EmpUserID], gold_coverage[VisitDate] ) ), COUNTROWS ( gold_coverage ), BLANK () )
+		formatString: 0%;-0%;0%
+		displayFolder: Coverage Loss % by Status
+
+	measure 'MTD Coverage Loss % - Present' = VAR k = CALCULATETABLE ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName], 'Calendar'[Date] ), slv_userattendance[Status] IN {"Present"} ) RETURN DIVIDE ( CALCULATE ( COUNTROWS ( gold_coverage ), gold_coverage[Covered] = "N", TREATAS ( k, gold_coverage[EmpUserID], gold_coverage[VisitDate] ) ), COUNTROWS ( gold_coverage ), BLANK () )
+		formatString: 0%;-0%;0%
+		displayFolder: Coverage Loss % by Status
+
+	measure 'MTD Coverage Loss % - Week Off' = VAR k = CALCULATETABLE ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName], 'Calendar'[Date] ), slv_userattendance[Status] IN {"Week Off","WeekOff"} ) RETURN DIVIDE ( CALCULATE ( COUNTROWS ( gold_coverage ), gold_coverage[Covered] = "N", TREATAS ( k, gold_coverage[EmpUserID], gold_coverage[VisitDate] ) ), COUNTROWS ( gold_coverage ), BLANK () )
+		formatString: 0%;-0%;0%
+		displayFolder: Coverage Loss % by Status
+
+	measure 'MTD Merchandising Loss % - Absent' = VAR k = CALCULATETABLE ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName], 'Calendar'[Date] ), slv_userattendance[Status] IN {"Absent"} ) RETURN DIVIDE ( CALCULATE ( COUNTROWS ( gold_coverage ), gold_coverage[Merchandised] = "N", OR ( gold_coverage[NoPermissionReason] = "", ISBLANK ( gold_coverage[NoPermissionReason] ) ), TREATAS ( k, gold_coverage[EmpUserID], gold_coverage[VisitDate] ) ), COUNTROWS ( gold_coverage ), BLANK () )
+		formatString: 0%;-0%;0%
+		displayFolder: Merchandising Loss % by Status
+
+	measure 'MTD Merchandising Loss % - Leave' = VAR k = CALCULATETABLE ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName], 'Calendar'[Date] ), slv_userattendance[Status] IN {"Leave"} ) RETURN DIVIDE ( CALCULATE ( COUNTROWS ( gold_coverage ), gold_coverage[Merchandised] = "N", OR ( gold_coverage[NoPermissionReason] = "", ISBLANK ( gold_coverage[NoPermissionReason] ) ), TREATAS ( k, gold_coverage[EmpUserID], gold_coverage[VisitDate] ) ), COUNTROWS ( gold_coverage ), BLANK () )
+		formatString: 0%;-0%;0%
+		displayFolder: Merchandising Loss % by Status
+
+	measure 'MTD Merchandising Loss % - Vacant' = VAR k = CALCULATETABLE ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName], 'Calendar'[Date] ), ISBLANK ( slv_userattendance[Status] ) ) RETURN DIVIDE ( CALCULATE ( COUNTROWS ( gold_coverage ), gold_coverage[Merchandised] = "N", OR ( gold_coverage[NoPermissionReason] = "", ISBLANK ( gold_coverage[NoPermissionReason] ) ), TREATAS ( k, gold_coverage[EmpUserID], gold_coverage[VisitDate] ) ), COUNTROWS ( gold_coverage ), BLANK () )
+		formatString: 0%;-0%;0%
+		displayFolder: Merchandising Loss % by Status
+
+	measure 'MTD Merchandising Loss % - Holiday' = VAR k = CALCULATETABLE ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName], 'Calendar'[Date] ), slv_userattendance[Status] IN {"Holiday"} ) RETURN DIVIDE ( CALCULATE ( COUNTROWS ( gold_coverage ), gold_coverage[Merchandised] = "N", OR ( gold_coverage[NoPermissionReason] = "", ISBLANK ( gold_coverage[NoPermissionReason] ) ), TREATAS ( k, gold_coverage[EmpUserID], gold_coverage[VisitDate] ) ), COUNTROWS ( gold_coverage ), BLANK () )
+		formatString: 0%;-0%;0%
+		displayFolder: Merchandising Loss % by Status
+
+	measure 'MTD Merchandising Loss % - Present' = VAR k = CALCULATETABLE ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName], 'Calendar'[Date] ), slv_userattendance[Status] IN {"Present"} ) RETURN DIVIDE ( CALCULATE ( COUNTROWS ( gold_coverage ), gold_coverage[Merchandised] = "N", OR ( gold_coverage[NoPermissionReason] = "", ISBLANK ( gold_coverage[NoPermissionReason] ) ), TREATAS ( k, gold_coverage[EmpUserID], gold_coverage[VisitDate] ) ), COUNTROWS ( gold_coverage ), BLANK () )
+		formatString: 0%;-0%;0%
+		displayFolder: Merchandising Loss % by Status
+
+	measure 'MTD Merchandising Loss % - Week Off' = VAR k = CALCULATETABLE ( SUMMARIZE ( slv_userattendance, slv_userattendance[UserName], 'Calendar'[Date] ), slv_userattendance[Status] IN {"Week Off","WeekOff"} ) RETURN DIVIDE ( CALCULATE ( COUNTROWS ( gold_coverage ), gold_coverage[Merchandised] = "N", OR ( gold_coverage[NoPermissionReason] = "", ISBLANK ( gold_coverage[NoPermissionReason] ) ), TREATAS ( k, gold_coverage[EmpUserID], gold_coverage[VisitDate] ) ), COUNTROWS ( gold_coverage ), BLANK () )
+		formatString: 0%;-0%;0%
+		displayFolder: Merchandising Loss % by Status
+
+	measure 'MTD Visibility Target (Distinct)' = CALCULATE( DISTINCTCOUNT( gold_paidvisibility[YearMonthStorePOSMKey] ), gold_paidvisibility[Audit_Status] = "Audit" )
+		formatString: 0
+		displayFolder: Paid_visibility
+
+	measure 'MTD Visibility Avail (Distinct)' = CALCULATE( DISTINCTCOUNT( gold_paidvisibility[YearMonthStorePOSMKey] ), gold_paidvisibility[Audit_Asset_POSM_Available] = "Yes" )
+		formatString: 0
+		displayFolder: Paid_visibility
+
+	measure 'MTD Visibility Avail. % (Distinct)' = DIVIDE( [MTD Visibility Avail (Distinct)], [MTD Visibility Target (Distinct)] )
+		formatString: 0.0%
+		displayFolder: Paid_visibility
+
+	measure TOTAL_OUTLET = DISTINCTCOUNT(gold_coverage[StoreCode])
+		formatString: 0
+		displayFolder: Coverage
+
+	measure 'PV Loss Status Color' = SWITCH ( [PV Loss Status], "Loss", "#F8CBAD", "OK", "#C6EFCE", "No Audit", "#E7E6E6" )
+		displayFolder: Paid_visibility\Store x POSM Loss
+
+	measure 'MTD SOS Facing % (SSM)' = CALCULATE ( [MTD SOS Facing %], KEEPFILTERS ( bronze_storemaster[Format] = "Self-Service-Mrp" ) )
+		formatString: 0%;-0%;0%
+		displayFolder: SOS
+
+	measure 'Heat Cov' = VAR v = [MTD Covered Visits %] VAR r = FILTER ( ALLSELECTED ( 'Store Region'[Region Group] ), NOT ISBLANK ( 'Store Region'[Region Group] ) ) VAR mn = MINX ( r, [MTD Covered Visits %] ) VAR mx = MAXX ( r, [MTD Covered Visits %] ) VAR t = DIVIDE ( v - mn, mx - mn, 0.5 ) RETURN IF ( ISBLANK ( v ), BLANK (), SWITCH ( TRUE (), t < 0.25, "#DCEAFD", t < 0.5, "#A9CBF7", t < 0.75, "#3C86E8", "#0F4FA8" ) )
+		displayFolder: _Heat
+
+	measure 'Heat Cov Font' = VAR v = [MTD Covered Visits %] VAR r = FILTER ( ALLSELECTED ( 'Store Region'[Region Group] ), NOT ISBLANK ( 'Store Region'[Region Group] ) ) VAR mn = MINX ( r, [MTD Covered Visits %] ) VAR mx = MAXX ( r, [MTD Covered Visits %] ) VAR t = DIVIDE ( v - mn, mx - mn, 0.5 ) RETURN IF ( ISBLANK ( v ), BLANK (), IF ( t < 0.5, "#0D1B2A", "#FFFFFF" ) )
+		displayFolder: _Heat
+
+	measure 'Heat Merch' = VAR v = [MTD Merchandised Visits %] VAR r = FILTER ( ALLSELECTED ( 'Store Region'[Region Group] ), NOT ISBLANK ( 'Store Region'[Region Group] ) ) VAR mn = MINX ( r, [MTD Merchandised Visits %] ) VAR mx = MAXX ( r, [MTD Merchandised Visits %] ) VAR t = DIVIDE ( v - mn, mx - mn, 0.5 ) RETURN IF ( ISBLANK ( v ), BLANK (), SWITCH ( TRUE (), t < 0.25, "#DCEAFD", t < 0.5, "#A9CBF7", t < 0.75, "#3C86E8", "#0F4FA8" ) )
+		displayFolder: _Heat
+
+	measure 'Heat Merch Font' = VAR v = [MTD Merchandised Visits %] VAR r = FILTER ( ALLSELECTED ( 'Store Region'[Region Group] ), NOT ISBLANK ( 'Store Region'[Region Group] ) ) VAR mn = MINX ( r, [MTD Merchandised Visits %] ) VAR mx = MAXX ( r, [MTD Merchandised Visits %] ) VAR t = DIVIDE ( v - mn, mx - mn, 0.5 ) RETURN IF ( ISBLANK ( v ), BLANK (), IF ( t < 0.5, "#0D1B2A", "#FFFFFF" ) )
+		displayFolder: _Heat
+
+	measure 'Heat MSL' = VAR v = [MTD MSL Avail. %] VAR r = FILTER ( ALLSELECTED ( 'Store Region'[Region Group] ), NOT ISBLANK ( 'Store Region'[Region Group] ) ) VAR mn = MINX ( r, [MTD MSL Avail. %] ) VAR mx = MAXX ( r, [MTD MSL Avail. %] ) VAR t = DIVIDE ( v - mn, mx - mn, 0.5 ) RETURN IF ( ISBLANK ( v ), BLANK (), SWITCH ( TRUE (), t < 0.25, "#DCEAFD", t < 0.5, "#A9CBF7", t < 0.75, "#3C86E8", "#0F4FA8" ) )
+		displayFolder: _Heat
+
+	measure 'Heat MSL Font' = VAR v = [MTD MSL Avail. %] VAR r = FILTER ( ALLSELECTED ( 'Store Region'[Region Group] ), NOT ISBLANK ( 'Store Region'[Region Group] ) ) VAR mn = MINX ( r, [MTD MSL Avail. %] ) VAR mx = MAXX ( r, [MTD MSL Avail. %] ) VAR t = DIVIDE ( v - mn, mx - mn, 0.5 ) RETURN IF ( ISBLANK ( v ), BLANK (), IF ( t < 0.5, "#0D1B2A", "#FFFFFF" ) )
+		displayFolder: _Heat
+
+	measure 'Heat SOS' = VAR v = [MTD SOS Facing % (SSM)] VAR r = FILTER ( ALLSELECTED ( 'Store Region'[Region Group] ), NOT ISBLANK ( 'Store Region'[Region Group] ) ) VAR mn = MINX ( r, [MTD SOS Facing % (SSM)] ) VAR mx = MAXX ( r, [MTD SOS Facing % (SSM)] ) VAR t = DIVIDE ( v - mn, mx - mn, 0.5 ) RETURN IF ( ISBLANK ( v ), BLANK (), SWITCH ( TRUE (), t < 0.25, "#DCEAFD", t < 0.5, "#A9CBF7", t < 0.75, "#3C86E8", "#0F4FA8" ) )
+		displayFolder: _Heat
+
+	measure 'Heat SOS Font' = VAR v = [MTD SOS Facing % (SSM)] VAR r = FILTER ( ALLSELECTED ( 'Store Region'[Region Group] ), NOT ISBLANK ( 'Store Region'[Region Group] ) ) VAR mn = MINX ( r, [MTD SOS Facing % (SSM)] ) VAR mx = MAXX ( r, [MTD SOS Facing % (SSM)] ) VAR t = DIVIDE ( v - mn, mx - mn, 0.5 ) RETURN IF ( ISBLANK ( v ), BLANK (), IF ( t < 0.5, "#0D1B2A", "#FFFFFF" ) )
+		displayFolder: _Heat
+
+	measure 'Heat Paid' = VAR v = [MTD Visibility Avail. % Updated] VAR r = FILTER ( ALLSELECTED ( 'Store Region'[Region Group] ), NOT ISBLANK ( 'Store Region'[Region Group] ) ) VAR mn = MINX ( r, [MTD Visibility Avail. % Updated] ) VAR mx = MAXX ( r, [MTD Visibility Avail. % Updated] ) VAR t = DIVIDE ( v - mn, mx - mn, 0.5 ) RETURN IF ( ISBLANK ( v ), BLANK (), SWITCH ( TRUE (), t < 0.25, "#DCEAFD", t < 0.5, "#A9CBF7", t < 0.75, "#3C86E8", "#0F4FA8" ) )
+		displayFolder: _Heat
+
+	measure 'Heat Paid Font' = VAR v = [MTD Visibility Avail. % Updated] VAR r = FILTER ( ALLSELECTED ( 'Store Region'[Region Group] ), NOT ISBLANK ( 'Store Region'[Region Group] ) ) VAR mn = MINX ( r, [MTD Visibility Avail. % Updated] ) VAR mx = MAXX ( r, [MTD Visibility Avail. % Updated] ) VAR t = DIVIDE ( v - mn, mx - mn, 0.5 ) RETURN IF ( ISBLANK ( v ), BLANK (), IF ( t < 0.5, "#0D1B2A", "#FFFFFF" ) )
+		displayFolder: _Heat
+
+	measure 'Heat Free' = VAR v = [MTD Unpaid Visibility Avail. %] VAR r = FILTER ( ALLSELECTED ( 'Store Region'[Region Group] ), NOT ISBLANK ( 'Store Region'[Region Group] ) ) VAR mn = MINX ( r, [MTD Unpaid Visibility Avail. %] ) VAR mx = MAXX ( r, [MTD Unpaid Visibility Avail. %] ) VAR t = DIVIDE ( v - mn, mx - mn, 0.5 ) RETURN IF ( ISBLANK ( v ), BLANK (), SWITCH ( TRUE (), t < 0.25, "#DCEAFD", t < 0.5, "#A9CBF7", t < 0.75, "#3C86E8", "#0F4FA8" ) )
+		displayFolder: _Heat
+
+	measure 'Heat Free Font' = VAR v = [MTD Unpaid Visibility Avail. %] VAR r = FILTER ( ALLSELECTED ( 'Store Region'[Region Group] ), NOT ISBLANK ( 'Store Region'[Region Group] ) ) VAR mn = MINX ( r, [MTD Unpaid Visibility Avail. %] ) VAR mx = MAXX ( r, [MTD Unpaid Visibility Avail. %] ) VAR t = DIVIDE ( v - mn, mx - mn, 0.5 ) RETURN IF ( ISBLANK ( v ), BLANK (), IF ( t < 0.5, "#0D1B2A", "#FFFFFF" ) )
+		displayFolder: _Heat
+
+	measure 'Tile Mandays Value' = VAR v = [MTD Mandays Ach. %] RETURN IF ( ISBLANK ( v ), "No data", FORMAT ( v, "0%" ) )
+		displayFolder: _Tiles
+
+	measure 'Tile Cov Value' = VAR v = [MTD Covered Visits %] RETURN IF ( ISBLANK ( v ), "No data", FORMAT ( v, "0.0%" ) )
+		displayFolder: _Tiles
+
+	measure 'Tile Merch Value' = VAR v = [MTD Merchandised Visits %] RETURN IF ( ISBLANK ( v ), "No data", FORMAT ( v, "0.0%" ) )
+		displayFolder: _Tiles
+
+	measure 'Tile MSL Value' = VAR v = [MTD MSL Avail. %] RETURN IF ( ISBLANK ( v ), "No data", FORMAT ( v, "0%" ) )
+		displayFolder: _Tiles
+
+	measure 'Tile SOS Value' = VAR v = [MTD SOS Facing %] RETURN IF ( ISBLANK ( v ), "No data", FORMAT ( v, "0%" ) )
+		displayFolder: _Tiles
+
+	measure 'Tile Paid Value' = VAR v = [MTD Visibility Avail. % Updated] RETURN IF ( ISBLANK ( v ), "No data", FORMAT ( v, "0.0%" ) )
+		displayFolder: _Tiles
+
+	measure 'Tile Free Value' = VAR v = [MTD Unpaid Visibility Avail. %] RETURN IF ( ISBLANK ( v ), "No data", FORMAT ( v, "0%" ) )
+		displayFolder: _Tiles
+
+	measure 'PM Visibility Avail. % Updated' = VAR CurrentDay = DAY(MAX(Calendar[Date])) VAR PrevMonthStart = DATE( YEAR(EOMONTH(MAX(Calendar[Date]), -1)), MONTH(EOMONTH(MAX(Calendar[Date]), -1)), 1 ) VAR PrevMonthEnd = PrevMonthStart + CurrentDay - 1 RETURN CALCULATE( [MTD Visibility Avail. % Updated], DATESBETWEEN( Calendar[Date], PrevMonthStart, PrevMonthEnd ) )
+		formatString: 0.0%
+		displayFolder: PM
+
+	measure 'Data As Of Date' = CALCULATE ( MAX ( gold_coverage[VisitDate] ), gold_coverage[Covered] = "Y", REMOVEFILTERS () )
+		formatString: dd-MMM-yy
+		displayFolder: _Labels
+
+	measure 'Within Data Date' = IF ( MIN ( 'Calendar'[Date] ) <= [Data As Of Date], 1 )
+		formatString: 0
+		displayFolder: _Labels
+
+	measure 'Trend Last Mandays' = VAR lm = CALCULATE ( MAX ( 'Calendar'[Year Month] ), ALLSELECTED ( 'Calendar' ) ) RETURN IF ( MAX ( 'Calendar'[Year Month] ) = lm, [MTD Mandays Ach. %] )
+		formatString: 0%
+		displayFolder: _Trend
+
+	measure 'Trend Last Cov' = VAR lm = CALCULATE ( MAX ( 'Calendar'[Year Month] ), ALLSELECTED ( 'Calendar' ) ) RETURN IF ( MAX ( 'Calendar'[Year Month] ) = lm, [MTD Covered Visits %] )
+		formatString: 0.0%
+		displayFolder: _Trend
+
+	measure 'Trend Last Merch' = VAR lm = CALCULATE ( MAX ( 'Calendar'[Year Month] ), ALLSELECTED ( 'Calendar' ) ) RETURN IF ( MAX ( 'Calendar'[Year Month] ) = lm, [MTD Merchandised Visits %] )
+		formatString: 0.0%
+		displayFolder: _Trend
+
+	measure 'Trend Last MSL' = VAR lm = CALCULATE ( MAX ( 'Calendar'[Year Month] ), ALLSELECTED ( 'Calendar' ) ) RETURN IF ( MAX ( 'Calendar'[Year Month] ) = lm, [MTD MSL Avail. %] )
+		formatString: 0%
+		displayFolder: _Trend
+
+	measure 'Trend Last SOS' = VAR lm = CALCULATE ( MAX ( 'Calendar'[Year Month] ), ALLSELECTED ( 'Calendar' ) ) RETURN IF ( MAX ( 'Calendar'[Year Month] ) = lm, [MTD SOS Facing % (SSM)] )
+		formatString: 0%
+		displayFolder: _Trend
+
+	measure 'Trend Last Paid' = VAR lm = CALCULATE ( MAX ( 'Calendar'[Year Month] ), ALLSELECTED ( 'Calendar' ) ) RETURN IF ( MAX ( 'Calendar'[Year Month] ) = lm, [MTD Visibility Avail. % Updated] )
+		formatString: 0.0%
+		displayFolder: _Trend
+
+	measure 'Trend Last Free' = VAR lm = CALCULATE ( MAX ( 'Calendar'[Year Month] ), ALLSELECTED ( 'Calendar' ) ) RETURN IF ( MAX ( 'Calendar'[Year Month] ) = lm, [MTD Unpaid Visibility Avail. %] )
+		formatString: 0%
+		displayFolder: _Trend
+
+	measure 'All Btn Fill S' = IF ( ISFILTERED ( 'Store Region'[Region Group] ), "#FFFFFF", "#2F6FE4" )
+		displayFolder: _Labels
+
+	measure 'All Btn Font S' = IF ( ISFILTERED ( 'Store Region'[Region Group] ), "#191919", "#FFFFFF" )
+		displayFolder: _Labels
+
+	measure 'All Btn Fill U' = IF ( ISFILTERED ( 'User Region'[Region Group] ), "#FFFFFF", "#2F6FE4" )
+		displayFolder: _Labels
+
+	measure 'All Btn Font U' = IF ( ISFILTERED ( 'User Region'[Region Group] ), "#191919", "#FFFFFF" )
+		displayFolder: _Labels
+
+	column MeasureHome
+		isNameInferred
+		sourceColumn: [MeasureHome]
+
+	partition Measure = calculated
+		mode: import
+		source = ROW("MeasureHome", BLANK())
+

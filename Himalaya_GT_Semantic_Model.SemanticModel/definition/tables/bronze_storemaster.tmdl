@@ -1,0 +1,263 @@
+table bronze_storemaster
+	lineageTag: cf5a6cd5-6a75-4151-8ad8-7503a7a612e1
+	sourceLineageTag: [dbo].[bronze_storemaster]
+
+	column Month
+		dataType: string
+		lineageTag: 23c77930-2d57-48ac-9625-577b0835a6d1
+		sourceLineageTag: Month
+		summarizeBy: none
+		sourceColumn: Month
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		dataType: string
+		lineageTag: eda1ea85-f274-4dcc-a8e1-aa73e67e5761
+		sourceLineageTag: Year
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column Region
+		dataType: string
+		lineageTag: 3415e727-a084-4282-bfbb-bf3829da529f
+		sourceLineageTag: Region
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = Automatic
+
+	column State
+		dataType: string
+		lineageTag: 0cff0d54-6f4d-419f-8252-5da5ce1d6e29
+		sourceLineageTag: State
+		summarizeBy: none
+		sourceColumn: State
+
+		annotation SummarizationSetBy = Automatic
+
+	column City
+		dataType: string
+		lineageTag: 45f26f79-43d7-4565-a961-071c65719d5c
+		sourceLineageTag: City
+		summarizeBy: none
+		sourceColumn: City
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Distributor Code'
+		dataType: string
+		lineageTag: 8575196f-210f-400b-a063-88176dd2960c
+		sourceLineageTag: Distributor Code
+		summarizeBy: none
+		sourceColumn: Distributor Code
+
+		annotation SummarizationSetBy = Automatic
+
+	column Distributor
+		dataType: string
+		lineageTag: df5c1610-ac73-4813-bfbb-3f8a31094380
+		sourceLineageTag: Distributor
+		summarizeBy: none
+		sourceColumn: Distributor
+
+		annotation SummarizationSetBy = Automatic
+
+	column Chain
+		dataType: string
+		lineageTag: 28dc98d2-efc8-4f2d-b720-bdb9cf3831d1
+		sourceLineageTag: Chain
+		summarizeBy: none
+		sourceColumn: Chain
+
+		annotation SummarizationSetBy = Automatic
+
+	column Format
+		dataType: string
+		lineageTag: a111c8ff-06b2-4837-a68c-c7a2b62c9554
+		sourceLineageTag: Format
+		summarizeBy: none
+		sourceColumn: Format
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Store Type'
+		dataType: string
+		lineageTag: 5c5cbd57-634a-49e2-a4b7-18a9ca8db051
+		sourceLineageTag: Store Type
+		summarizeBy: none
+		sourceColumn: Store Type
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Client Store Code'
+		dataType: string
+		lineageTag: 6baad483-8448-478c-8dbb-43549509e5a8
+		sourceLineageTag: Client Store Code
+		summarizeBy: none
+		sourceColumn: Client Store Code
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'LIS Store Code'
+		dataType: string
+		lineageTag: 8e3fa440-ffce-405c-bbe3-dd4905d3142f
+		sourceLineageTag: LIS Store Code
+		summarizeBy: none
+		sourceColumn: LIS Store Code
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Store Name'
+		dataType: string
+		lineageTag: 83ea1f33-e9b0-44c0-bb3a-b41a30adbbc1
+		sourceLineageTag: Store Name
+		summarizeBy: none
+		sourceColumn: Store Name
+
+		annotation SummarizationSetBy = Automatic
+
+	column Address
+		dataType: string
+		lineageTag: 37c96d55-47b6-447c-8a43-982995620169
+		sourceLineageTag: Address
+		summarizeBy: none
+		sourceColumn: Address
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Emp User ID'
+		dataType: string
+		lineageTag: 9385e22a-17dc-4211-9a87-02bc836a0996
+		sourceLineageTag: Emp User ID
+		summarizeBy: none
+		sourceColumn: Emp User ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Employee Name'
+		dataType: string
+		lineageTag: cf2bfeaf-7154-4e72-9adb-7154560681bf
+		sourceLineageTag: Employee Name
+		summarizeBy: none
+		sourceColumn: Employee Name
+
+		annotation SummarizationSetBy = Automatic
+
+	column Designation
+		dataType: string
+		lineageTag: dc8f52e0-dda6-4db5-8b90-665c1630dd58
+		sourceLineageTag: Designation
+		summarizeBy: none
+		sourceColumn: Designation
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Store Status'
+		dataType: string
+		lineageTag: e8a51ace-0b85-4ab0-9f57-8a1f945a3f51
+		sourceLineageTag: Store Status
+		summarizeBy: none
+		sourceColumn: Store Status
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Employee Status'
+		dataType: string
+		lineageTag: 7add4f48-af04-4ba8-aeba-059e736cbf85
+		sourceLineageTag: Employee Status
+		summarizeBy: none
+		sourceColumn: Employee Status
+
+		annotation SummarizationSetBy = Automatic
+
+	column Supervisor
+		dataType: string
+		lineageTag: ef663216-a0e0-4ece-9b1a-349eafc0a80a
+		sourceLineageTag: Supervisor
+		summarizeBy: none
+		sourceColumn: Supervisor
+
+		annotation SummarizationSetBy = Automatic
+
+	column SO
+		dataType: string
+		lineageTag: f3a8c390-19f8-48e9-8cc5-373ec45fcbd5
+		sourceLineageTag: SO
+		summarizeBy: none
+		sourceColumn: SO
+
+		annotation SummarizationSetBy = Automatic
+
+	column NSM
+		dataType: string
+		lineageTag: e42917f2-ded5-44ff-94ab-a9ca11756ea5
+		sourceLineageTag: NSM
+		summarizeBy: none
+		sourceColumn: NSM
+
+		annotation SummarizationSetBy = Automatic
+
+	column ASM
+		dataType: string
+		lineageTag: 47159430-05a1-47f7-834f-5b01fe7e53eb
+		sourceLineageTag: ASM
+		summarizeBy: none
+		sourceColumn: ASM
+
+		annotation SummarizationSetBy = Automatic
+
+	column PM
+		dataType: string
+		lineageTag: a359ee5e-2305-49f3-80f8-475c2b2d5611
+		sourceLineageTag: PM
+		summarizeBy: none
+		sourceColumn: PM
+
+		annotation SummarizationSetBy = Automatic
+
+	column SM
+		dataType: string
+		lineageTag: fb345b9f-bb00-449d-8ae4-07c962c6b286
+		sourceLineageTag: SM
+		summarizeBy: none
+		sourceColumn: SM
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Week Off'
+		dataType: string
+		lineageTag: 40404b8c-8c04-4caf-a68a-048b051e7088
+		sourceLineageTag: Week Off
+		summarizeBy: none
+		sourceColumn: Week Off
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Sales Target'
+		dataType: string
+		lineageTag: 587eb426-a05c-48a5-b989-0763bc87f620
+		sourceLineageTag: Sales Target
+		summarizeBy: none
+		sourceColumn: Sales Target
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthYearStoreKey
+		dataType: string
+		lineageTag: f6b4d5ad-e92b-40d8-ae01-fac5d0299dce
+		sourceLineageTag: MonthYearStoreKey
+		summarizeBy: none
+		sourceColumn: MonthYearStoreKey
+
+		annotation SummarizationSetBy = Automatic
+
+	partition bronze_storemaster = entity
+		mode: directLake
+		source
+			entityName: bronze_storemaster
+			schemaName: dbo
+			expressionSource: 'DirectLake - Himalaya_LH'
+

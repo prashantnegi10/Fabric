@@ -1,0 +1,74 @@
+table bronze_sosmaster
+	lineageTag: 9d3bd6f1-cf9f-41b4-bd7f-d00ed240a0f3
+	sourceLineageTag: [dbo].[bronze_sosmaster]
+
+	column Month
+		dataType: string
+		lineageTag: 62f25855-dac3-4435-8f71-aad73de7c9e6
+		sourceLineageTag: Month
+		summarizeBy: none
+		sourceColumn: Month
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		dataType: string
+		lineageTag: f63ffc0e-7f49-4e84-8a10-4d9f9e19b58f
+		sourceLineageTag: Year
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column Region
+		dataType: string
+		lineageTag: cf37668d-ac0e-4bc2-afee-4bd482d53f40
+		sourceLineageTag: Region
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = Automatic
+
+	column Chain
+		dataType: string
+		lineageTag: 764eb8fd-6054-4f6b-a769-f1123f8ecf3d
+		sourceLineageTag: Chain
+		summarizeBy: none
+		sourceColumn: Chain
+
+		annotation SummarizationSetBy = Automatic
+
+	column Category
+		dataType: string
+		lineageTag: ebc9882f-082b-4607-89a5-003aca4d2812
+		sourceLineageTag: Category
+		summarizeBy: none
+		sourceColumn: Category
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'SOS Target'
+		dataType: string
+		lineageTag: 0ec3e0fd-bd42-47fc-92cc-c09500d7a6d5
+		sourceLineageTag: SOS Target
+		summarizeBy: none
+		sourceColumn: SOS Target
+
+		annotation SummarizationSetBy = Automatic
+
+	column SOSKey
+		dataType: string
+		lineageTag: 8e58d92c-8f44-49ff-98f4-bee7192aa977
+		sourceLineageTag: SOSKey
+		summarizeBy: none
+		sourceColumn: SOSKey
+
+		annotation SummarizationSetBy = Automatic
+
+	partition bronze_sosmaster = entity
+		mode: directLake
+		source
+			entityName: bronze_sosmaster
+			schemaName: dbo
+			expressionSource: 'DirectLake - Himalaya_LH'
+

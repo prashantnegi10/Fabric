@@ -1,0 +1,19 @@
+table 'User Region Pick'
+
+	column Pick
+		isNameInferred
+		sourceColumn: [Pick]
+		sortByColumn: 'Pick Order'
+
+	column 'Pick Order'
+		isNameInferred
+		sourceColumn: [Pick Order]
+
+	column 'Region Group'
+		isNameInferred
+		sourceColumn: [Region Group]
+
+	partition 'User Region Pick' = calculated
+		mode: import
+		source = DATATABLE("Pick", STRING, "Pick Order", INTEGER, "Region Group", STRING, {{"All",0,"North"},{"All",0,"South"},{"All",0,"East"},{"All",0,"West"},{"North",1,"North"},{"South",2,"South"},{"East",3,"East"},{"West",4,"West"}})
+

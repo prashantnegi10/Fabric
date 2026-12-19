@@ -1,0 +1,175 @@
+table bronze_usermaster
+	lineageTag: 7c7a32ad-aac9-4bd8-a145-61d1beb201e4
+	sourceLineageTag: [dbo].[bronze_usermaster]
+
+	column Month
+		dataType: string
+		lineageTag: 9d55c256-76d5-4fb9-bea2-1718ef65acfc
+		sourceLineageTag: Month
+		summarizeBy: none
+		sourceColumn: Month
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		dataType: string
+		lineageTag: 94d3557d-cac9-4295-a087-99875718cffe
+		sourceLineageTag: Year
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column Region
+		dataType: string
+		lineageTag: 7ebc6298-4b37-4690-92cd-0440e2b19d8b
+		sourceLineageTag: Region
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = Automatic
+
+	column State
+		dataType: string
+		lineageTag: 1ac911a4-9418-4de5-9a3e-a387175439ce
+		sourceLineageTag: State
+		summarizeBy: none
+		sourceColumn: State
+
+		annotation SummarizationSetBy = Automatic
+
+	column City
+		dataType: string
+		lineageTag: ca87c727-dd2c-4ab6-b2e0-900b4878775d
+		sourceLineageTag: City
+		summarizeBy: none
+		sourceColumn: City
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Supervisor Name'
+		dataType: string
+		lineageTag: 1d9808fe-6440-45ec-be4e-829c8c4f317d
+		sourceLineageTag: Supervisor Name
+		summarizeBy: none
+		sourceColumn: Supervisor Name
+
+		annotation SummarizationSetBy = Automatic
+
+	column ASM
+		dataType: string
+		lineageTag: b8ac7671-4031-478e-9711-1653a5927711
+		sourceLineageTag: ASM
+		summarizeBy: none
+		sourceColumn: ASM
+
+		annotation SummarizationSetBy = Automatic
+
+	column SO
+		dataType: string
+		lineageTag: d22bdf46-aea3-4673-bbcd-bcbb04d026e8
+		sourceLineageTag: SO
+		summarizeBy: none
+		sourceColumn: SO
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Position Code'
+		dataType: string
+		lineageTag: 3f7d78f6-64db-4b5a-acbc-4e208db84246
+		sourceLineageTag: Position Code
+		summarizeBy: none
+		sourceColumn: Position Code
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Emp Yoma ID'
+		dataType: string
+		lineageTag: 3fd35d2d-5de6-4a37-a253-e93f3bdc6515
+		sourceLineageTag: Emp Yoma ID
+		summarizeBy: none
+		sourceColumn: Emp Yoma ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Emp User ID'
+		dataType: string
+		lineageTag: 9563437a-bc4f-4f69-bba9-309c560b6099
+		sourceLineageTag: Emp User ID
+		summarizeBy: none
+		sourceColumn: Emp User ID
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Employee Name'
+		dataType: string
+		lineageTag: 50d1bc9f-8775-4c6f-a84f-7a908d789cc6
+		sourceLineageTag: Employee Name
+		summarizeBy: none
+		sourceColumn: Employee Name
+
+		annotation SummarizationSetBy = Automatic
+
+	column Designation
+		dataType: string
+		lineageTag: 6041d604-b657-4767-b0d2-8db65269ba17
+		sourceLineageTag: Designation
+		summarizeBy: none
+		sourceColumn: Designation
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Employee Status'
+		dataType: string
+		lineageTag: a1bc25fc-b6d3-475b-bc42-c60f38bd3580
+		sourceLineageTag: Employee Status
+		summarizeBy: none
+		sourceColumn: Employee Status
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Week Off'
+		dataType: string
+		lineageTag: 9c64ef3c-2284-4244-aab2-04f3950c93a0
+		sourceLineageTag: Week Off
+		summarizeBy: none
+		sourceColumn: Week Off
+
+		annotation SummarizationSetBy = Automatic
+
+	column DOJ
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: d079e479-41d6-40dd-8db8-3c948ee5ee28
+		sourceLineageTag: DOJ
+		summarizeBy: none
+		sourceColumn: DOJ
+
+		annotation SummarizationSetBy = Automatic
+
+	column DOR
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: c60e63bf-9669-4b1a-ae14-a7be896f7da6
+		sourceLineageTag: DOR
+		summarizeBy: none
+		sourceColumn: DOR
+
+		annotation SummarizationSetBy = Automatic
+
+	column MonthYearUserKey
+		dataType: string
+		lineageTag: d0ca51bd-ee08-4f27-8ac3-da50c10cc74c
+		sourceLineageTag: MonthYearUserKey
+		summarizeBy: none
+		sourceColumn: MonthYearUserKey
+
+		annotation SummarizationSetBy = Automatic
+
+	partition bronze_usermaster = entity
+		mode: directLake
+		source
+			entityName: bronze_usermaster
+			schemaName: dbo
+			expressionSource: 'DirectLake - Himalaya_LH'
+

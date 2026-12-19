@@ -1,0 +1,14 @@
+table 'Chain Map'
+
+	column Chain
+		isNameInferred
+		sourceColumn: [Chain]
+
+	column 'Chain Group'
+		isNameInferred
+		sourceColumn: [Chain Group]
+
+	partition 'Chain Map' = calculated
+		mode: import
+		source = DATATABLE("Chain", STRING, "Chain Group", STRING, {{"GT","GT"},{"GROCERY","Grocery"},{"GROCERY ","Grocery"},{"COSMETIC","Cosmetic"},{"COSMETIC ","Cosmetic"},{"PHARMACY","Pharmacy"},{"SELF SERVICE (MRP)","Self-Service MRP"},{"SELF-SERVICE-MRP","Self-Service MRP"},{"SILVER","Silver"},{"CHEMIST","Chemist"},{"CHEMIST ","Chemist"},{"OTHERS","Others"},{"SELF SERVICE","Self-Service"},{"SELF-SERVICE","Self-Service"},{"WHOLESALE","Wholesale"}})
+

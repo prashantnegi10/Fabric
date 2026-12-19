@@ -1,0 +1,37 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["DirectLake - Himalaya_LH"]
+
+annotation PBI_ProTooling = ["DirectLakeOnOneLakeInWeb","WebModelingEdit","MCP-PBIModeling"]
+
+ref table bronze_MslMaster
+ref table bronze_paidmaster
+ref table bronze_productmaster
+ref table bronze_sosmaster
+ref table bronze_storemaster
+ref table bronze_usermaster
+ref table gold_coverage
+ref table gold_freevisibility
+ref table gold_msl
+ref table gold_paidvisibility
+ref table gold_sos
+ref table gold_userattendance
+ref table PJP
+ref table slv_userattendance
+ref table 'Store Region'
+ref table 'User Region'
+ref table Calendar
+ref table 'Attendance Status'
+ref table Measure
+ref table 'Chain Map'
+ref table 'Store Region Pick'
+ref table 'User Region Pick'
+

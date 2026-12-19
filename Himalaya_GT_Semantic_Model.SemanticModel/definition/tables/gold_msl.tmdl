@@ -1,0 +1,172 @@
+table gold_msl
+	lineageTag: 2bc2dcfb-293d-46da-a727-c8424402772f
+	sourceLineageTag: [dbo].[gold_msl]
+
+	column VisitID
+		dataType: string
+		lineageTag: a76b13b8-184f-485f-ac78-eab104727562
+		sourceLineageTag: VisitID
+		summarizeBy: none
+		sourceColumn: VisitID
+
+		annotation SummarizationSetBy = Automatic
+
+	column VisitDate
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 49ab3ee4-bbd5-4318-b721-52729bf3a418
+		sourceLineageTag: VisitDate
+		summarizeBy: none
+		sourceColumn: VisitDate
+
+		annotation SummarizationSetBy = Automatic
+
+	column Region
+		dataType: string
+		lineageTag: 5f0310b3-9a24-473c-8582-d79aadab09c4
+		sourceLineageTag: Region
+		summarizeBy: none
+		sourceColumn: Region
+
+		annotation SummarizationSetBy = Automatic
+
+	column Format
+		dataType: string
+		lineageTag: 83f20fcf-c16b-43b0-a74c-a0f49cca02b8
+		sourceLineageTag: Format
+		summarizeBy: none
+		sourceColumn: Format
+
+		annotation SummarizationSetBy = Automatic
+
+	column Username
+		dataType: string
+		lineageTag: a6f9bc1c-730e-45f5-9bce-2594af201f74
+		sourceLineageTag: Username
+		summarizeBy: none
+		sourceColumn: Username
+
+		annotation SummarizationSetBy = Automatic
+
+	column ClientStoreCode
+		dataType: string
+		lineageTag: 4e7b8542-9b29-4f95-bd4d-523c456dd0c6
+		sourceLineageTag: ClientStoreCode
+		summarizeBy: none
+		sourceColumn: ClientStoreCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column LISStoreCode
+		dataType: string
+		lineageTag: b7c5c204-39ea-4f80-b60b-231ef2e33dcc
+		sourceLineageTag: LISStoreCode
+		summarizeBy: none
+		sourceColumn: LISStoreCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column StoreName
+		dataType: string
+		lineageTag: e5a9b7a2-99e0-4bbc-ac68-e39748dd4891
+		sourceLineageTag: StoreName
+		summarizeBy: none
+		sourceColumn: StoreName
+
+		annotation SummarizationSetBy = Automatic
+
+	column MAQ
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: 4cd2811c-7d0d-410c-9ae5-46aa7cd404aa
+		sourceLineageTag: MAQ
+		summarizeBy: sum
+		sourceColumn: MAQ
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column ProductCode
+		dataType: string
+		lineageTag: fb3e9db5-8a44-44f8-8141-9c2870b3cb20
+		sourceLineageTag: ProductCode
+		summarizeBy: none
+		sourceColumn: ProductCode
+
+		annotation SummarizationSetBy = Automatic
+
+	column MSLStatus
+		dataType: string
+		lineageTag: 72486688-8231-4eb7-812a-2955f24966c3
+		sourceLineageTag: MSLStatus
+		summarizeBy: none
+		sourceColumn: MSLStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column ProductStatus
+		dataType: string
+		lineageTag: 71050b63-a6be-45e5-b250-0ee485ab8d93
+		sourceLineageTag: ProductStatus
+		summarizeBy: none
+		sourceColumn: ProductStatus
+
+		annotation SummarizationSetBy = Automatic
+
+	column Quantity
+		dataType: decimal
+		formatString: \$#,0.###############;(\$#,0.###############);\$#,0.###############
+		lineageTag: c47921bf-7060-4bf1-a013-d8816ffe5ae8
+		sourceLineageTag: Quantity
+		summarizeBy: sum
+		sourceColumn: Quantity
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"currencyCulture":"en-US"}
+
+	column YearMonthStoreKey
+		dataType: string
+		lineageTag: dfb65e19-9d36-41b1-9e58-555de5a9fce7
+		sourceLineageTag: YearMonthStoreKey
+		summarizeBy: none
+		sourceColumn: YearMonthStoreKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearMonthUserKey
+		dataType: string
+		lineageTag: e34889a6-2041-4a89-adc5-3d9693bef2c2
+		sourceLineageTag: YearMonthUserKey
+		summarizeBy: none
+		sourceColumn: YearMonthUserKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column YearMonthProductKey
+		dataType: string
+		lineageTag: 660e5dfb-d6e2-4026-8a5a-0a5db844e906
+		sourceLineageTag: YearMonthProductKey
+		summarizeBy: none
+		sourceColumn: YearMonthProductKey
+
+		annotation SummarizationSetBy = Automatic
+
+	column gold_load_ts
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 52531a86-0482-4fb9-a0d9-8707052e1ee6
+		sourceLineageTag: gold_load_ts
+		summarizeBy: none
+		sourceColumn: gold_load_ts
+
+		annotation SummarizationSetBy = Automatic
+
+	partition gold_msl = entity
+		mode: directLake
+		source
+			entityName: gold_msl
+			schemaName: dbo
+			expressionSource: 'DirectLake - Himalaya_LH'
+
