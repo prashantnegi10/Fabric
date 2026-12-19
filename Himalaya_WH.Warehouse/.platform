@@ -1,0 +1,12 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Warehouse",
+    "displayName": "Himalaya_WH",
+    "description": ""
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "30c5f0c2-32da-b23c-4aa9-21ce1e78080e"
+  }
+}
