@@ -1,0 +1,279 @@
+-- Fabric notebook source
+
+-- METADATA ********************
+
+-- META {
+-- META   "kernel_info": {
+-- META     "name": "synapse_pyspark"
+-- META   },
+-- META   "dependencies": {
+-- META     "lakehouse": {
+-- META       "default_lakehouse": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+-- META       "default_lakehouse_name": "Himalaya_LH",
+-- META       "default_lakehouse_workspace_id": "c526fa68-b203-435f-af77-ee5ab1646ef9",
+-- META       "known_lakehouses": [
+-- META         {
+-- META           "id": "941eb963-bc77-4afd-a30e-0f20ee4f91e8"
+-- META         }
+-- META       ]
+-- META     }
+-- META   }
+-- META }
+
+-- CELL ********************
+
+-- MAGIC %%pyspark
+-- MAGIC # ============================================================
+-- MAGIC # SILVER: Himalaya_CPD_GT_PaidVisibility_Final_VW2 -> silver_paidvisibility
+-- MAGIC # Grain: VisitDate + Username + LISStoreCode + POSMCode
+-- MAGIC # ============================================================
+-- MAGIC from pyspark.sql import functions as F
+-- MAGIC from pyspark.sql.window import Window
+-- MAGIC 
+-- MAGIC # ---------- CONFIG ----------
+-- MAGIC app_table    = "Paid_AppInput"
+-- MAGIC audit_table  = "Paid_Audit"
+-- MAGIC sm_table     = "bronze_storemaster"
+-- MAGIC pm_table     = "bronze_paidmaster"
+-- MAGIC silver_table = "silver_paidvisibility"
+-- MAGIC submitted    = "SubmittedDate&Time"     # <-- name in lakehouse
+-- MAGIC sync         = "SyncDateandTime"
+-- MAGIC 
+-- MAGIC SM = dict(year="Year", month="Month", store="LIS Store Code")
+-- MAGIC PM = dict(year="Year", month="Month", store="LisStoreCode", posm="POSMCode",
+-- MAGIC           posm_name="POSM Name", brand="POSM Brand Name")
+-- MAGIC 
+-- MAGIC APP_Q = {"Is POSM available ?": "App_POSM_Available",
+-- MAGIC          "Stock as per Planogram": "App_Stock_As_Per_Planogram"}
+-- MAGIC AUD_Q = {"Is Secondary visibility available": "Audit_Secondary_Visibility_Available",
+-- MAGIC          "Is near the Category":              "Audit_Near_Category",
+-- MAGIC          "Asset/POSM available":              "Audit_Asset_POSM_Available",
+-- MAGIC          "Is Asset Available?":               "Audit_Is_Asset_Available",
+-- MAGIC          "Is Stock available":                "Audit_Stock_Available",
+-- MAGIC          "Select Reason":                     "Audit_Select_Reason",
+-- MAGIC          "Visibility Condition":              "Audit_Visibility_Condition"}
+-- MAGIC 
+-- MAGIC # ---------- Helpers ----------
+-- MAGIC def c(x):      return F.col(f"`{x}`")
+-- MAGIC def t(x):      return F.trim(c(x).cast("string"))
+-- MAGIC def nz(x):     return F.when(t(x) == "", None).otherwise(t(x))          # NULLIF(TRIM(x),'')
+-- MAGIC def to_int(x): return F.expr(f"try_cast(trim(cast(`{x}` as string)) as int)")
+-- MAGIC def to_dec(x): return F.expr(f"try_cast(trim(cast(`{x}` as string)) as decimal(18,4))")
+-- MAGIC fmts = ["yyyy-MM-dd HH:mm:ss.SSS", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd",
+-- MAGIC         "dd-MM-yyyy HH:mm:ss", "dd-MM-yyyy", "dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy"]
+-- MAGIC def to_ts(x):
+-- MAGIC     s = f"trim(cast(`{x}` as string))"
+-- MAGIC     return F.expr("coalesce(" + ", ".join(
+-- MAGIC         [f"try_to_timestamp({s}, '{f}')" for f in fmts] + [f"try_to_timestamp({s})"]) + ")")
+-- MAGIC def K(col):    return F.upper(F.coalesce(F.col(col), F.lit("")))      # case-insensitive key
+-- MAGIC 
+-- MAGIC def add_keys(df):
+-- MAGIC     return (df.withColumn("_u", K("Username"))
+-- MAGIC               .withColumn("_s", K("LISStoreCode"))
+-- MAGIC               .withColumn("_p", K("POSMCode")))
+-- MAGIC 
+-- MAGIC GRAIN = ["VisitDate", "Year", "Month", "_u", "_s", "_p"]
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 1: AppRaw
+-- MAGIC # ============================================================
+-- MAGIC app_raw = add_keys(spark.read.table(app_table)
+-- MAGIC     .filter(c("LISStoreCode").isNotNull() & c("Username").isNotNull() & c(submitted).isNotNull())
+-- MAGIC     .select(
+-- MAGIC         c("PaidVisibilityAppInputId").cast("long").alias("PaidVisibilityAppInputId"),
+-- MAGIC         c("VisitID").cast("string").alias("VisitID"),
+-- MAGIC         F.to_date(to_ts(submitted)).alias("VisitDate"),
+-- MAGIC         to_int("Year").alias("Year"), to_int("Month").alias("Month"),
+-- MAGIC         t("Username").alias("Username"), t("LISStoreCode").alias("LISStoreCode"),
+-- MAGIC         t("POSMCode").alias("POSMCode"),
+-- MAGIC         t("AuditStatus").alias("AppAuditStatus"),
+-- MAGIC         t("VisibilityAvailable").alias("AppVisibilityAvailable"),
+-- MAGIC         t("NonAvailabilityReason").alias("AppNonAvailabilityReason"),
+-- MAGIC         c("CloseUpPhotoLink").cast("string").alias("AppCloseUpPhotoLink"),
+-- MAGIC         c("LeftSidePhotoLink").cast("string").alias("AppLeftSidePhotoLink"),
+-- MAGIC         c("RightSidePhotoLink").cast("string").alias("AppRightSidePhotoLink"),
+-- MAGIC         nz("AppQuestions").alias("AppQuestion"),
+-- MAGIC         nz("AppResponse").alias("AppResponse"),
+-- MAGIC         to_ts(submitted).alias("SubTs"), to_ts(sync).alias("SyncTs")))
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 2-4: VisitBase INNER JOIN StoreMaster (Year+Month+Store)
+-- MAGIC # ============================================================
+-- MAGIC visits = (app_raw.filter(F.col("VisitDate").isNotNull())
+-- MAGIC           .select("VisitDate", "Year", "Month", "Username", "LISStoreCode", "_u", "_s")
+-- MAGIC           .dropDuplicates(["VisitDate", "Year", "Month", "_u", "_s"]))
+-- MAGIC 
+-- MAGIC sm = (spark.read.table(sm_table).filter(c(SM["store"]).isNotNull())
+-- MAGIC       .select(to_int(SM["year"]).alias("Year"), to_int(SM["month"]).alias("Month"),
+-- MAGIC               F.upper(t(SM["store"])).alias("_s"))
+-- MAGIC       .distinct())
+-- MAGIC 
+-- MAGIC valid = visits.join(sm, ["Year", "Month", "_s"], "inner")
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 5-6: Paid master (1 row per Year+Month+Store+POSM)
+-- MAGIC # ============================================================
+-- MAGIC pm = (spark.read.table(pm_table)
+-- MAGIC       .filter(c(PM["store"]).isNotNull() & c(PM["posm"]).isNotNull())
+-- MAGIC       .select(to_int(PM["year"]).alias("Year"), to_int(PM["month"]).alias("Month"),
+-- MAGIC               F.upper(t(PM["store"])).alias("_s"),
+-- MAGIC               t(PM["posm"]).alias("POSMCode"),
+-- MAGIC               t(PM["posm_name"]).alias("POSMName"),
+-- MAGIC               t(PM["brand"]).alias("POSMBrandName"))
+-- MAGIC       .withColumn("_p", F.upper("POSMCode"))
+-- MAGIC       .groupBy("Year", "Month", "_s", "_p")
+-- MAGIC       .agg(F.max("POSMCode").alias("POSMCode"),
+-- MAGIC            F.max("POSMName").alias("POSMName"),
+-- MAGIC            F.max("POSMBrandName").alias("POSMBrandName")))
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 7: Visit x Expected POSM (INNER)
+-- MAGIC # ============================================================
+-- MAGIC expected = valid.join(pm, ["Year", "Month", "_s"], "inner")
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 8: Latest App general record per grain
+-- MAGIC # ============================================================
+-- MAGIC app_order = [F.col("SubTs").desc_nulls_last(), F.col("SyncTs").desc_nulls_last(),
+-- MAGIC              F.col("PaidVisibilityAppInputId").desc_nulls_last()]
+-- MAGIC app_p = app_raw.filter(F.col("POSMCode").isNotNull())
+-- MAGIC 
+-- MAGIC AL = (app_p.withColumn("RN", F.row_number().over(Window.partitionBy(*GRAIN).orderBy(*app_order)))
+-- MAGIC            .filter("RN = 1")
+-- MAGIC            .select(*GRAIN,
+-- MAGIC                    F.col("VisitID").alias("AppVisitID"),
+-- MAGIC                    F.col("PaidVisibilityAppInputId").alias("LatestAppInputID"),
+-- MAGIC                    F.col("AppAuditStatus").alias("App_AuditStatus"),
+-- MAGIC                    F.col("AppVisibilityAvailable").alias("App_VisibilityAvailable"),
+-- MAGIC                    F.col("AppNonAvailabilityReason").alias("App_NonAvailabilityReason"),
+-- MAGIC                    F.col("AppCloseUpPhotoLink").alias("App_CloseUpPhotoLink"),
+-- MAGIC                    F.col("AppLeftSidePhotoLink").alias("App_LeftSidePhotoLink"),
+-- MAGIC                    F.col("AppRightSidePhotoLink").alias("App_RightSidePhotoLink"),
+-- MAGIC                    F.lit(1).alias("_app_found")))
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 9-10: Latest App answer per question -> columns
+-- MAGIC # ============================================================
+-- MAGIC aq = F.upper(F.coalesce("AppQuestion", F.lit("__OTHERS__")))
+-- MAGIC app_q = (app_p.withColumn("RNQ", F.row_number().over(
+-- MAGIC              Window.partitionBy(*GRAIN, aq).orderBy(*app_order)))
+-- MAGIC               .filter("RNQ = 1")
+-- MAGIC               .withColumn("_q", F.upper("AppQuestion")))
+-- MAGIC 
+-- MAGIC known_app = [q.upper() for q in APP_Q]
+-- MAGIC AP = app_q.groupBy(*GRAIN).agg(
+-- MAGIC     *[F.max(F.when(F.col("_q") == q.upper(), F.col("AppResponse"))).alias(col)
+-- MAGIC       for q, col in APP_Q.items()],
+-- MAGIC     F.max(F.when(F.col("_q").isNull() | ~F.col("_q").isin(known_app),
+-- MAGIC                  F.col("AppResponse"))).alias("App_Others"))
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 11: AuditRaw
+-- MAGIC # ============================================================
+-- MAGIC aud_raw = add_keys(spark.read.table(audit_table)
+-- MAGIC     .filter(c("LISStoreCode").isNotNull() & c("Username").isNotNull())
+-- MAGIC     .select(
+-- MAGIC         c("PaidVisibilityAuditInputId").cast("long").alias("PaidVisibilityAuditInputId"),
+-- MAGIC         c("VisitID").cast("string").alias("VisitID"),
+-- MAGIC         F.to_date(to_ts(submitted)).alias("VisitDate"),
+-- MAGIC         to_int("Year").alias("Year"), to_int("Month").alias("Month"),
+-- MAGIC         t("Username").alias("Username"), t("LISStoreCode").alias("LISStoreCode"),
+-- MAGIC         t("POSMCode").alias("POSMCode"),
+-- MAGIC         t("AuditStatus").alias("AuditStatus"),
+-- MAGIC         t("VisibilityAvailable").alias("AuditVisibilityAvailable"),
+-- MAGIC         nz("PortalQuestions").alias("PortalQuestion"),
+-- MAGIC         nz("PortalResponse").alias("PortalResponse"),
+-- MAGIC         to_dec("PortalResponsePoints").alias("PortalResponsePoints"),
+-- MAGIC         c("CloseUpPhotoLink").cast("string").alias("AuditCloseUpPhotoLink"),
+-- MAGIC         c("LeftSidePhotoLink").cast("string").alias("AuditLeftSidePhotoLink"),
+-- MAGIC         c("RightSidePhotoLink").cast("string").alias("AuditRightSidePhotoLink"),
+-- MAGIC         to_ts("AuditedDate").alias("AuditedDate"),
+-- MAGIC         to_ts(submitted).alias("SubTs"), to_ts(sync).alias("SyncTs")))
+-- MAGIC 
+-- MAGIC aud_order = [F.col("AuditedDate").desc_nulls_last(), F.col("SubTs").desc_nulls_last(),
+-- MAGIC              F.col("SyncTs").desc_nulls_last(), F.col("PaidVisibilityAuditInputId").desc_nulls_last()]
+-- MAGIC aud_p = aud_raw.filter(F.col("POSMCode").isNotNull())
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 12: Latest Audit general record
+-- MAGIC # ============================================================
+-- MAGIC AUL = (aud_p.withColumn("RN", F.row_number().over(Window.partitionBy(*GRAIN).orderBy(*aud_order)))
+-- MAGIC             .filter("RN = 1")
+-- MAGIC             .select(*GRAIN,
+-- MAGIC                     F.col("VisitID").alias("AuditVisitID"),
+-- MAGIC                     F.col("PaidVisibilityAuditInputId").alias("LatestAuditInputID"),
+-- MAGIC                     F.col("AuditStatus").alias("Audit_Status"),
+-- MAGIC                     F.col("AuditVisibilityAvailable").alias("Audit_VisibilityAvailable"),
+-- MAGIC                     F.col("AuditCloseUpPhotoLink").alias("Audit_CloseUpPhotoLink"),
+-- MAGIC                     F.col("AuditLeftSidePhotoLink").alias("Audit_LeftSidePhotoLink"),
+-- MAGIC                     F.col("AuditRightSidePhotoLink").alias("Audit_RightSidePhotoLink"),
+-- MAGIC                     "AuditedDate",
+-- MAGIC                     F.lit(1).alias("_aud_found")))
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 13-14: Latest Audit answer per question -> columns
+-- MAGIC # ============================================================
+-- MAGIC pq = F.upper(F.coalesce("PortalQuestion", F.lit("__OTHERS__")))
+-- MAGIC aud_q = (aud_p.withColumn("RNQ", F.row_number().over(
+-- MAGIC              Window.partitionBy(*GRAIN, pq).orderBy(*aud_order)))
+-- MAGIC               .filter("RNQ = 1")
+-- MAGIC               .withColumn("_q", F.upper("PortalQuestion")))
+-- MAGIC 
+-- MAGIC known_aud = [q.upper() for q in AUD_Q]
+-- MAGIC AU = aud_q.groupBy(*GRAIN).agg(
+-- MAGIC     *[F.max(F.when(F.col("_q") == q.upper(), F.col("PortalResponse"))).alias(col)
+-- MAGIC       for q, col in AUD_Q.items()],
+-- MAGIC     F.max(F.when(F.col("_q").isNull() | ~F.col("_q").isin(known_aud),
+-- MAGIC                  F.col("PortalResponse"))).alias("Audit_Others"),
+-- MAGIC     F.max("PortalResponsePoints").alias("Audit_Max_Response_Points"))
+-- MAGIC 
+-- MAGIC # ============================================================
+-- MAGIC # STEP 15: Final output
+-- MAGIC # ============================================================
+-- MAGIC f = (expected
+-- MAGIC      .join(AL,  GRAIN, "left")
+-- MAGIC      .join(AP,  GRAIN, "left")
+-- MAGIC      .join(AUL, GRAIN, "left")
+-- MAGIC      .join(AU,  GRAIN, "left"))
+-- MAGIC 
+-- MAGIC ym = F.concat_ws("_", F.col("Year").cast("string"), F.lpad(F.col("Month").cast("string"), 2, "0"))
+-- MAGIC 
+-- MAGIC silver = f.select(
+-- MAGIC     "VisitDate", "Username", "LISStoreCode", "POSMCode", "POSMName", "POSMBrandName",
+-- MAGIC     # App
+-- MAGIC     "AppVisitID", "LatestAppInputID", "App_AuditStatus", "App_VisibilityAvailable",
+-- MAGIC     F.coalesce("App_POSM_Available", "App_VisibilityAvailable").alias("App_POSM_Available"),
+-- MAGIC     "App_Stock_As_Per_Planogram", "App_Others", "App_NonAvailabilityReason",
+-- MAGIC     "App_CloseUpPhotoLink", "App_LeftSidePhotoLink", "App_RightSidePhotoLink",
+-- MAGIC     # Audit
+-- MAGIC     "AuditVisitID", "LatestAuditInputID", "Audit_Status", "Audit_VisibilityAvailable",
+-- MAGIC     *AUD_Q.values(), "Audit_Others", "Audit_Max_Response_Points",
+-- MAGIC     "Audit_CloseUpPhotoLink", "Audit_LeftSidePhotoLink", "Audit_RightSidePhotoLink",
+-- MAGIC     "AuditedDate",
+-- MAGIC     # Flags
+-- MAGIC     F.when(F.col("_app_found") == 1, "Yes").otherwise("No").alias("AppRecordFound"),
+-- MAGIC     F.when(F.col("_aud_found") == 1, "Yes").otherwise("No").alias("AuditRecordFound"),
+-- MAGIC     # Keys
+-- MAGIC     F.concat_ws("_", ym, "LISStoreCode").alias("YearMonthStoreKey"),
+-- MAGIC     F.concat_ws("_", ym, "Username").alias("YearMonthUserKey"),
+-- MAGIC     F.concat_ws("_", ym, "LISStoreCode", "POSMCode").alias("YearMonthStorePOSMKey"),
+-- MAGIC     F.concat_ws("_", F.date_format("VisitDate", "yyyyMMdd"), "Username",
+-- MAGIC                 "LISStoreCode", "POSMCode").alias("DateUserStorePOSMKey"),
+-- MAGIC     F.current_timestamp().alias("silver_load_ts"))
+-- MAGIC 
+-- MAGIC (silver.write.format("delta").mode("overwrite")
+-- MAGIC        .option("overwriteSchema", "true").saveAsTable(silver_table))
+-- MAGIC 
+-- MAGIC print(f"Visits: {visits.count()} | valid (store master): {valid.count()} | "
+-- MAGIC       f"silver rows: {spark.table(silver_table).count()}")
+-- MAGIC display(spark.sql(f"""
+-- MAGIC     SELECT AppRecordFound, AuditRecordFound, App_POSM_Available, COUNT(*) AS rows
+-- MAGIC     FROM {silver_table} GROUP BY 1,2,3 ORDER BY 4 DESC
+-- MAGIC """))
+
+-- METADATA ********************
+
+-- META {
+-- META   "language": "python",
+-- META   "language_group": "synapse_pyspark"
+-- META }
