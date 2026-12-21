@@ -212,8 +212,6 @@
 
 -- CELL ********************
 
--- Type a Spark SQL query to get started.
-
 
 -- METADATA ********************
 

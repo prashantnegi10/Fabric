@@ -24,61 +24,102 @@
 
 -- MAGIC %%pyspark
 -- MAGIC # ============================================================
--- MAGIC # BRONZE: replace D-7..D-1 in PaidAppInput and Paid_Audit
+-- MAGIC # BRONZE: replace D-7..D-1 in Paid_AppInput and Paid_Audit
+-- MAGIC # Empty staging = skip (no error) when allow_empty = True
 -- MAGIC # ============================================================
 -- MAGIC from pyspark.sql import functions as F
 -- MAGIC from datetime import datetime, timedelta, timezone
 -- MAGIC 
+-- MAGIC BT = chr(96)                          # backtick character
+-- MAGIC def q(name): return BT + name + BT    # quote column names like SubmittedDate&Time
+-- MAGIC 
 -- MAGIC # ---------- CONFIG ----------
 -- MAGIC JOBS = [
--- MAGIC     # (main table,     staging table,           date column in lakehouse)
--- MAGIC     ("Paid_AppInput",   "Paid_AppInput_Staging",  "SubmittedDate&Time"),
--- MAGIC     ("Paid_Audit",     "Paid_Audit_Staging",    "SubmittedDate&Time"),
+-- MAGIC     # (main table,     staging table,           date column in lakehouse, allow_empty)
+-- MAGIC     ("Paid_AppInput",  "Paid_AppInput_Staging", "SubmittedDate&Time",     False),
+-- MAGIC     ("Paid_Audit",     "Paid_Audit_Staging",    "SubmittedDate&Time",     True),
 -- MAGIC ]
--- MAGIC days_back = 7
+-- MAGIC days_back     = 7
+-- MAGIC include_today = False
 -- MAGIC 
+-- MAGIC # ---------- Date window (IST) ----------
 -- MAGIC today      = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
 -- MAGIC start_date = today - timedelta(days=days_back)
--- MAGIC end_date   = today                                   # exclusive -> up to yesterday
--- MAGIC print(f"Window: {start_date} to {end_date - timedelta(days=1)}\n")
+-- MAGIC end_date   = today + timedelta(days=1) if include_today else today
+-- MAGIC print(f"Window: {start_date} to {end_date - timedelta(days=1)} (both included)\n")
 -- MAGIC 
 -- MAGIC fmts = ["yyyy-MM-dd HH:mm:ss.SSS", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd",
 -- MAGIC         "dd-MM-yyyy HH:mm:ss", "dd-MM-yyyy", "dd/MM/yyyy HH:mm:ss", "dd/MM/yyyy"]
+-- MAGIC 
 -- MAGIC def date_sql_for(col):
--- MAGIC     s = f"trim(cast(`{col}` as string))"
+-- MAGIC     s = "trim(cast(" + q(col) + " as string))"
 -- MAGIC     return "to_date(coalesce(" + ", ".join(
 -- MAGIC         [f"try_to_timestamp({s}, '{f}')" for f in fmts] + [f"try_to_timestamp({s})"]) + "))"
 -- MAGIC 
--- MAGIC def replace_window(tgt, stg_name, date_col):
+-- MAGIC def replace_window(target_table, staging_table, date_col, allow_empty=False):
 -- MAGIC     date_sql = date_sql_for(date_col)
 -- MAGIC     d = F.expr(date_sql)
--- MAGIC     tgt_schema = spark.read.table(tgt).schema
--- MAGIC     stg = spark.read.table(stg_name)
--- MAGIC     missing = [f.name for f in tgt_schema if f.name not in stg.columns]
+-- MAGIC 
+-- MAGIC     stg = spark.read.table(staging_table)
+-- MAGIC 
+-- MAGIC     # 0. Completely empty staging
+-- MAGIC     if stg.limit(1).count() == 0:
+-- MAGIC         if allow_empty:
+-- MAGIC             print(f"⚠ {staging_table} is empty - skipped. {target_table} untouched.")
+-- MAGIC             return "skipped"
+-- MAGIC         raise Exception(f"{staging_table} is empty - aborting. {target_table} untouched.")
+-- MAGIC 
+-- MAGIC     # 1. Align staging to target schema (ignore case / extra spaces)
+-- MAGIC     tgt_schema = spark.read.table(target_table).schema
+-- MAGIC     stg_map = {c.strip().lower(): c for c in stg.columns}
+-- MAGIC     missing = [f.name for f in tgt_schema if f.name.strip().lower() not in stg_map]
 -- MAGIC     if missing:
--- MAGIC         raise Exception(f"{stg_name} is missing columns: {missing}")
--- MAGIC     stg = stg.select([F.col(f"`{f.name}`").cast(f.dataType).alias(f.name) for f in tgt_schema])
+-- MAGIC         raise Exception(f"{staging_table} is missing columns: {missing}")
+-- MAGIC     stg = stg.select([F.col(q(stg_map[f.name.strip().lower()])).cast(f.dataType).alias(f.name)
+-- MAGIC                       for f in tgt_schema])
 -- MAGIC 
--- MAGIC     win = stg.filter((d >= F.lit(start_date)) & (d < F.lit(end_date)))
--- MAGIC     cnt = win.count()
--- MAGIC     if cnt == 0:
--- MAGIC         raise Exception(f"{stg_name}: no rows in window - {tgt} untouched.")
+-- MAGIC     # 2. Keep window rows + safety check
+-- MAGIC     stg_win = stg.filter((d >= F.lit(start_date)) & (d < F.lit(end_date)))
+-- MAGIC     stg_cnt = stg_win.count()
+-- MAGIC     if stg_cnt == 0:
+-- MAGIC         if allow_empty:
+-- MAGIC             print(f"⚠ {staging_table}: no rows in window - skipped. {target_table} untouched.")
+-- MAGIC             return "skipped"
+-- MAGIC         raise Exception(f"{staging_table}: no rows in window - aborting. {target_table} untouched.")
 -- MAGIC 
--- MAGIC     cond = f"{date_sql} >= '{start_date}' AND {date_sql} < '{end_date}'"
--- MAGIC     old = spark.table(tgt).filter(cond).count()
--- MAGIC     (win.write.format("delta").mode("overwrite")
--- MAGIC         .option("replaceWhere", cond).saveAsTable(tgt))
--- MAGIC     print(f"✔ {tgt}: before={old}, after={cnt}")
+-- MAGIC     condition = f"{date_sql} >= '{start_date}' AND {date_sql} < '{end_date}'"
+-- MAGIC     old_cnt = spark.table(target_table).filter(condition).count()
 -- MAGIC 
--- MAGIC errors = []
--- MAGIC for tgt, stg_name, dcol in JOBS:
+-- MAGIC     # 3. Atomic delete + insert
+-- MAGIC     (stg_win.write.format("delta").mode("overwrite")
+-- MAGIC         .option("replaceWhere", condition).saveAsTable(target_table))
+-- MAGIC 
+-- MAGIC     print(f"✔ {target_table}: before={old_cnt} rows, after={stg_cnt} rows")
+-- MAGIC 
+-- MAGIC     # 4. Day-wise check
+-- MAGIC     display(spark.sql(f"""
+-- MAGIC         SELECT '{target_table}' AS tbl, {date_sql} AS visit_date, COUNT(*) AS rows
+-- MAGIC         FROM {target_table}
+-- MAGIC         WHERE {date_sql} >= date_sub(current_date(), 10)
+-- MAGIC         GROUP BY 1, 2 ORDER BY 2 DESC
+-- MAGIC     """))
+-- MAGIC     return "done"
+-- MAGIC 
+-- MAGIC # ---------- Run all jobs ----------
+-- MAGIC errors, summary = [], []
+-- MAGIC for tgt, stg, dcol, allow_empty in JOBS:
 -- MAGIC     try:
--- MAGIC         replace_window(tgt, stg_name, dcol)
+-- MAGIC         status = replace_window(tgt, stg, dcol, allow_empty)
+-- MAGIC         summary.append(f"{tgt}: {status}")
 -- MAGIC     except Exception as e:
 -- MAGIC         print(f"✘ {tgt}: {e}")
 -- MAGIC         errors.append(f"{tgt}: {e}")
+-- MAGIC         summary.append(f"{tgt}: FAILED")
+-- MAGIC 
+-- MAGIC print("\nSummary:", " | ".join(summary))
+-- MAGIC 
 -- MAGIC if errors:
--- MAGIC     raise Exception("\n".join(errors))
+-- MAGIC     raise Exception("Some tables failed:\n" + "\n".join(errors))
 
 -- METADATA ********************
 

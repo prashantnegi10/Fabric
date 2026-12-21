@@ -24,16 +24,17 @@
 
 -- MAGIC %%pyspark
 -- MAGIC # ============================================================
--- MAGIC # Replace D-7..D-1 in SOS_AI and SOS_Normal with their staging tables
+-- MAGIC # Replace D-7..D-1 in SOS_AI and SOS_DATA with their staging tables
+-- MAGIC # Empty staging = skip (no error) when allow_empty = True
 -- MAGIC # ============================================================
 -- MAGIC from pyspark.sql import functions as F
 -- MAGIC from datetime import datetime, timedelta, timezone
 -- MAGIC 
 -- MAGIC # ---------- CONFIG ----------
 -- MAGIC JOBS = [
--- MAGIC     # (main table,   staging table,        date column as in lakehouse)
--- MAGIC     ("SOS_AI",       "SOS_AI_Stagging",     "SubmittedDate&Time"),
--- MAGIC     ("SOS_DATA",   "SOS_DATA_Stagging", "SubmittedDate&Time"),
+-- MAGIC     # (main table, staging table,        date column in lakehouse, allow_empty)
+-- MAGIC     ("SOS_AI",    "SOS_AI_Stagging",    "SubmittedDate&Time",      False),   # must have data
+-- MAGIC     ("SOS_DATA",  "SOS_DATA_Stagging",  "SubmittedDate&Time",      True),    # may be empty - skip
 -- MAGIC ]
 -- MAGIC days_back     = 7        # go back 7 days
 -- MAGIC include_today = False    # False = up to yesterday (D-1)
@@ -52,22 +53,35 @@
 -- MAGIC     return "to_date(coalesce(" + ", ".join(
 -- MAGIC         [f"try_to_timestamp({s}, '{f}')" for f in fmts] + [f"try_to_timestamp({s})"]) + "))"
 -- MAGIC 
--- MAGIC def replace_window(target_table, staging_table, date_col):
+-- MAGIC def replace_window(target_table, staging_table, date_col, allow_empty=False):
 -- MAGIC     date_sql = date_sql_for(date_col)
 -- MAGIC     d = F.expr(date_sql)
 -- MAGIC 
--- MAGIC     # 1. Align staging to target schema
--- MAGIC     tgt_schema = spark.read.table(target_table).schema
 -- MAGIC     stg = spark.read.table(staging_table)
--- MAGIC     missing = [f.name for f in tgt_schema if f.name not in stg.columns]
+-- MAGIC 
+-- MAGIC     # 0. Completely empty staging
+-- MAGIC     if stg.limit(1).count() == 0:
+-- MAGIC         if allow_empty:
+-- MAGIC             print(f"⚠ {staging_table} is empty - skipped. {target_table} untouched.")
+-- MAGIC             return "skipped"
+-- MAGIC         raise Exception(f"{staging_table} is empty - aborting. {target_table} untouched.")
+-- MAGIC 
+-- MAGIC     # 1. Align staging to target schema (ignore case / extra spaces)
+-- MAGIC     tgt_schema = spark.read.table(target_table).schema
+-- MAGIC     stg_map = {c.strip().lower(): c for c in stg.columns}
+-- MAGIC     missing = [f.name for f in tgt_schema if f.name.strip().lower() not in stg_map]
 -- MAGIC     if missing:
 -- MAGIC         raise Exception(f"{staging_table} is missing columns: {missing}")
--- MAGIC     stg = stg.select([F.col(f"`{f.name}`").cast(f.dataType).alias(f.name) for f in tgt_schema])
+-- MAGIC     stg = stg.select([F.col(f"`{stg_map[f.name.strip().lower()]}`").cast(f.dataType).alias(f.name)
+-- MAGIC                       for f in tgt_schema])
 -- MAGIC 
 -- MAGIC     # 2. Keep window rows + safety check
 -- MAGIC     stg_win = stg.filter((d >= F.lit(start_date)) & (d < F.lit(end_date)))
 -- MAGIC     stg_cnt = stg_win.count()
 -- MAGIC     if stg_cnt == 0:
+-- MAGIC         if allow_empty:
+-- MAGIC             print(f"⚠ {staging_table}: no rows in window - skipped. {target_table} untouched.")
+-- MAGIC             return "skipped"
 -- MAGIC         raise Exception(f"{staging_table}: no rows in window - aborting. {target_table} untouched.")
 -- MAGIC 
 -- MAGIC     condition = f"{date_sql} >= '{start_date}' AND {date_sql} < '{end_date}'"
@@ -86,57 +100,27 @@
 -- MAGIC         WHERE {date_sql} >= date_sub(current_date(), 10)
 -- MAGIC         GROUP BY 1, 2 ORDER BY 2 DESC
 -- MAGIC     """))
+-- MAGIC     return "done"
 -- MAGIC 
 -- MAGIC # ---------- Run both ----------
--- MAGIC errors = []
--- MAGIC for tgt, stg, dcol in JOBS:
+-- MAGIC errors, summary = [], []
+-- MAGIC for tgt, stg, dcol, allow_empty in JOBS:
 -- MAGIC     try:
--- MAGIC         replace_window(tgt, stg, dcol)
+-- MAGIC         status = replace_window(tgt, stg, dcol, allow_empty)
+-- MAGIC         summary.append(f"{tgt}: {status}")
 -- MAGIC     except Exception as e:
 -- MAGIC         print(f"✘ {tgt}: {e}")
 -- MAGIC         errors.append(f"{tgt}: {e}")
+-- MAGIC         summary.append(f"{tgt}: FAILED")
+-- MAGIC 
+-- MAGIC print("\nSummary:", " | ".join(summary))
 -- MAGIC 
 -- MAGIC if errors:
--- MAGIC     raise Exception("Some tables failed:\n" + "\n".join(errors))   # makes the pipeline activity fail
+-- MAGIC     raise Exception("Some tables failed:\n" + "\n".join(errors))   # real errors still fail the pipeline
 
 -- METADATA ********************
 
 -- META {
 -- META   "language": "python",
--- META   "language_group": "synapse_pyspark"
--- META }
-
--- CELL ********************
-
--- MAGIC %%pyspark
--- MAGIC from pyspark.sql import functions as F
--- MAGIC 
--- MAGIC t, col = "SOS_DATA_Stagging", "SubmittedDate&Time"
--- MAGIC df = spark.table(t)
--- MAGIC print("Rows in staging:", df.count())
--- MAGIC 
--- MAGIC # Raw date values (what the column actually looks like)
--- MAGIC display(df.select(F.col(f"`{col}`").cast("string").alias("raw_date")).distinct().limit(10))
--- MAGIC 
--- MAGIC # Latest date in the MAIN table and in the SQL-side window
--- MAGIC display(spark.sql(f"""
--- MAGIC     SELECT MAX(`{col}`) AS max_raw, MIN(`{col}`) AS min_raw, COUNT(*) AS rows
--- MAGIC     FROM SOS_DATA
--- MAGIC """))
-
--- METADATA ********************
-
--- META {
--- META   "language": "python",
--- META   "language_group": "synapse_pyspark"
--- META }
-
--- CELL ********************
-
-
--- METADATA ********************
-
--- META {
--- META   "language": "sparksql",
 -- META   "language_group": "synapse_pyspark"
 -- META }

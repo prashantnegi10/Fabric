@@ -41,8 +41,8 @@
                 "properties": {
                   "type": "Lakehouse",
                   "typeProperties": {
-                    "artifactId": "ee4f91e8-0f20-a30e-4afd-bc77941eb963",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "artifactId": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+                    "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9",
                     "rootFolder": "Tables"
                   },
                   "annotations": []
@@ -69,20 +69,15 @@
           "secureOutput": false
         },
         "name": "StoreAttendance",
-        "dependsOn": [
-          {
-            "activity": "Wait1",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          }
-        ]
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
+        "dependsOn": []
       },
       {
         "type": "TridentNotebook",
         "typeProperties": {
-          "notebookId": "c5b40158-80ff-a311-46c1-9ede000cae01",
-          "workspaceId": "00000000-0000-0000-0000-000000000000"
+          "notebookId": "000cae01-9ede-46c1-a311-80ffc5b40158",
+          "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -92,6 +87,8 @@
           "secureOutput": false
         },
         "name": "storeAttendance_stagging",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
             "activity": "StoreAttendance",
@@ -104,8 +101,8 @@
       {
         "type": "TridentNotebook",
         "typeProperties": {
-          "notebookId": "264980d4-dcfb-9779-4093-2ff0ed6925ff",
-          "workspaceId": "00000000-0000-0000-0000-000000000000"
+          "notebookId": "ed6925ff-2ff0-4093-9779-dcfb264980d4",
+          "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -115,6 +112,8 @@
           "secureOutput": false
         },
         "name": "silver",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
             "activity": "storeAttendance_stagging",
@@ -127,8 +126,8 @@
       {
         "type": "TridentNotebook",
         "typeProperties": {
-          "notebookId": "2964c782-ecb8-8c18-4adf-4ad154834d44",
-          "workspaceId": "00000000-0000-0000-0000-000000000000"
+          "notebookId": "54834d44-4ad1-4adf-8c18-ecb82964c782",
+          "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -138,6 +137,8 @@
           "secureOutput": false
         },
         "name": "Gold",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
             "activity": "silver",
@@ -152,6 +153,7 @@
         "typeProperties": {
           "source": {
             "type": "SqlServerSource",
+            "sqlReaderQuery": "SELECT\n    [ISPAttendanceMasterExportId], [Month], [Year], [Region], [State], [City],\n    [RSMCode], [BranchCode], [ASMCode], [SOCode], [SupervisorCode], [ISPCode],\n    [EmployeeId], [UserName], [FullName], [Designation], [Date], [VisitDate],\n    CONVERT(varchar(8), [In-Time], 108)   AS [In_Time],\n    CONVERT(varchar(8), [Out-Time], 108)  AS [Out_Time],\n    [Status], [LeaveComment], [AutoCheckOutStatus],\n    [NoStoreCheck-InReason]               AS [NoStoreCheckInReason],\n    [ApprovalStatus], [ApprovalDate], [ApprovedBy], [Rejectedreason],\n    [Check-InPhotoLink]                   AS [CheckInPhotoLink],\n    [Check-OutPhotoLink]                  AS [CheckOutPhotoLink],\n    [Longitude], [Latitude], [OutLatitude], [OutLongitude],\n    [CoveredStatus], [MerchandisingStatus], [EmployeeStatus],\n    [PositionCode], [PositionCodeStatus], [LeaveType], [OutAddress]\nFROM [CargillManagement].[ISPAttendanceMasterExport]          -- <-- your schema.table\nWHERE COALESCE(\n          TRY_CONVERT(date, [VisitDate], 105),\n          TRY_CONVERT(date, [VisitDate], 103),\n          TRY_CONVERT(date, [VisitDate], 120),\n          TRY_CONVERT(date, [VisitDate])\n      ) >= CAST(DATEADD(DAY, -7, DATEADD(MINUTE, 330, GETUTCDATE())) AS date)   -- today - 7 (IST)\n  AND COALESCE(\n          TRY_CONVERT(date, [VisitDate], 105),\n          TRY_CONVERT(date, [VisitDate], 103),\n          TRY_CONVERT(date, [VisitDate], 120),\n          TRY_CONVERT(date, [VisitDate])\n      ) <  CAST(DATEADD(MINUTE, 330, GETUTCDATE()) AS date);                 ",
             "partitionOption": "None",
             "queryTimeout": "02:00:00",
             "datasetSettings": {
@@ -186,8 +188,8 @@
                 "properties": {
                   "type": "Lakehouse",
                   "typeProperties": {
-                    "artifactId": "ee4f91e8-0f20-a30e-4afd-bc77941eb963",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "artifactId": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+                    "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9",
                     "rootFolder": "Tables"
                   },
                   "annotations": []
@@ -214,9 +216,11 @@
           "secureOutput": false
         },
         "name": "User Attendance",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
-            "activity": "Wait1",
+            "activity": "Gold",
             "dependencyConditions": [
               "Succeeded"
             ]
@@ -226,8 +230,8 @@
       {
         "type": "TridentNotebook",
         "typeProperties": {
-          "notebookId": "ca6eb6ce-bb0d-a881-44f7-1f876832a4cd",
-          "workspaceId": "00000000-0000-0000-0000-000000000000"
+          "notebookId": "6832a4cd-1f87-44f7-a881-bb0dca6eb6ce",
+          "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -237,6 +241,8 @@
           "secureOutput": false
         },
         "name": "UserAttendance_Staging",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
             "activity": "User Attendance",
@@ -249,8 +255,8 @@
       {
         "type": "TridentNotebook",
         "typeProperties": {
-          "notebookId": "c7bfdc38-c254-b8a6-43af-ef0e6616686d",
-          "workspaceId": "00000000-0000-0000-0000-000000000000"
+          "notebookId": "6616686d-ef0e-43af-b8a6-c254c7bfdc38",
+          "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -260,6 +266,8 @@
           "secureOutput": false
         },
         "name": "UserAttendance_Silver",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
             "activity": "UserAttendance_Staging",
@@ -272,8 +280,8 @@
       {
         "type": "TridentNotebook",
         "typeProperties": {
-          "notebookId": "b4075484-5353-a05c-4774-35ea21a61e1b",
-          "workspaceId": "00000000-0000-0000-0000-000000000000"
+          "notebookId": "21a61e1b-35ea-4774-a05c-5353b4075484",
+          "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -283,6 +291,8 @@
           "secureOutput": false
         },
         "name": "Gold_UserAttendance",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
             "activity": "UserAttendance_Silver",
@@ -330,8 +340,8 @@
                 "properties": {
                   "type": "Lakehouse",
                   "typeProperties": {
-                    "artifactId": "ee4f91e8-0f20-a30e-4afd-bc77941eb963",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "artifactId": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+                    "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9",
                     "rootFolder": "Tables"
                   },
                   "annotations": []
@@ -358,9 +368,11 @@
           "secureOutput": false
         },
         "name": "MSL_Stagging",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
-            "activity": "Wait1",
+            "activity": "Gold_UserAttendance",
             "dependencyConditions": [
               "Succeeded"
             ]
@@ -407,8 +419,8 @@
                 "properties": {
                   "type": "Lakehouse",
                   "typeProperties": {
-                    "artifactId": "ee4f91e8-0f20-a30e-4afd-bc77941eb963",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "artifactId": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+                    "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9",
                     "rootFolder": "Tables"
                   },
                   "annotations": []
@@ -435,9 +447,11 @@
           "secureOutput": false
         },
         "name": "SOS_AI_Stagging",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
-            "activity": "Wait1",
+            "activity": "gold_msl",
             "dependencyConditions": [
               "Succeeded"
             ]
@@ -449,7 +463,7 @@
         "typeProperties": {
           "source": {
             "type": "SqlServerSource",
-            "sqlReaderQuery": "select * from CargillManagement.CategoryTrackingVisitExport",
+            "sqlReaderQuery": "SELECT *\nFROM [CargillManagement].[CategoryTrackingVisitExport]\nWHERE COALESCE(\n          TRY_CONVERT(date, [SubmittedDate&Time], 105),\n          TRY_CONVERT(date, [SubmittedDate&Time], 103),\n          TRY_CONVERT(date, [SubmittedDate&Time], 120),\n          TRY_CONVERT(date, [SubmittedDate&Time])\n      ) >= CAST(DATEADD(DAY, -7, DATEADD(MINUTE, 330, GETUTCDATE())) AS date)\n  AND COALESCE(\n          TRY_CONVERT(date, [SubmittedDate&Time], 105),\n          TRY_CONVERT(date, [SubmittedDate&Time], 103),\n          TRY_CONVERT(date, [SubmittedDate&Time], 120),\n          TRY_CONVERT(date, [SubmittedDate&Time])\n      ) <  CAST(DATEADD(MINUTE, 330, GETUTCDATE()) AS date);\n",
             "partitionOption": "None",
             "queryTimeout": "02:00:00",
             "datasetSettings": {
@@ -476,7 +490,7 @@
               "type": "LakehouseTable",
               "typeProperties": {
                 "schema": "dbo",
-                "table": "SOS_DATA"
+                "table": "SOS_DATA_Stagging"
               },
               "schema": [],
               "linkedService": {
@@ -484,8 +498,8 @@
                 "properties": {
                   "type": "Lakehouse",
                   "typeProperties": {
-                    "artifactId": "ee4f91e8-0f20-a30e-4afd-bc77941eb963",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "artifactId": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+                    "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9",
                     "rootFolder": "Tables"
                   },
                   "annotations": []
@@ -512,9 +526,11 @@
           "secureOutput": false
         },
         "name": "SOS_DATA_Stagging",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
-            "activity": "Wait1",
+            "activity": "SOS_AI_Stagging",
             "dependencyConditions": [
               "Succeeded"
             ]
@@ -524,8 +540,8 @@
       {
         "type": "TridentNotebook",
         "typeProperties": {
-          "notebookId": "4676e765-b835-8be8-4e50-4b75f2425e6f",
-          "workspaceId": "00000000-0000-0000-0000-000000000000"
+          "notebookId": "f2425e6f-4b75-4e50-8be8-b8354676e765",
+          "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -535,13 +551,9 @@
           "secureOutput": false
         },
         "name": "SOS_Stagging",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
-          {
-            "activity": "SOS_AI_Stagging",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          },
           {
             "activity": "SOS_DATA_Stagging",
             "dependencyConditions": [
@@ -553,8 +565,8 @@
       {
         "type": "TridentNotebook",
         "typeProperties": {
-          "notebookId": "9f1193a4-6e45-858d-49a5-60b730b7c75c",
-          "workspaceId": "00000000-0000-0000-0000-000000000000"
+          "notebookId": "30b7c75c-60b7-49a5-858d-6e459f1193a4",
+          "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -564,6 +576,8 @@
           "secureOutput": false
         },
         "name": "silver_sos",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
             "activity": "SOS_Stagging",
@@ -576,8 +590,8 @@
       {
         "type": "TridentNotebook",
         "typeProperties": {
-          "notebookId": "f64885e8-a320-be6b-41ba-08ae4ab11ab7",
-          "workspaceId": "00000000-0000-0000-0000-000000000000"
+          "notebookId": "4ab11ab7-08ae-41ba-be6b-a320f64885e8",
+          "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -587,6 +601,8 @@
           "secureOutput": false
         },
         "name": "gold_sos",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
             "activity": "silver_sos",
@@ -599,8 +615,8 @@
       {
         "type": "TridentNotebook",
         "typeProperties": {
-          "notebookId": "3423c871-2298-88f2-4803-1aebf21c258d",
-          "workspaceId": "00000000-0000-0000-0000-000000000000"
+          "notebookId": "f21c258d-1aeb-4803-88f2-22983423c871",
+          "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -610,6 +626,8 @@
           "secureOutput": false
         },
         "name": "silver_msl",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
             "activity": "msl_move_stagging",
@@ -622,8 +640,8 @@
       {
         "type": "TridentNotebook",
         "typeProperties": {
-          "notebookId": "f7dad331-d659-b65b-44e1-fdbb820b9298",
-          "workspaceId": "00000000-0000-0000-0000-000000000000"
+          "notebookId": "820b9298-fdbb-44e1-b65b-d659f7dad331",
+          "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -633,6 +651,8 @@
           "secureOutput": false
         },
         "name": "gold_msl",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
             "activity": "silver_msl",
@@ -645,8 +665,8 @@
       {
         "type": "TridentNotebook",
         "typeProperties": {
-          "notebookId": "8bc5d846-6354-9194-4a80-9d612eaca982",
-          "workspaceId": "00000000-0000-0000-0000-000000000000"
+          "notebookId": "2eaca982-9d61-4a80-9194-63548bc5d846",
+          "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -656,6 +676,8 @@
           "secureOutput": false
         },
         "name": "msl_move_stagging",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
             "activity": "MSL_Stagging",
@@ -847,8 +869,8 @@
                 "properties": {
                   "type": "Lakehouse",
                   "typeProperties": {
-                    "artifactId": "ee4f91e8-0f20-a30e-4afd-bc77941eb963",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "artifactId": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+                    "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9",
                     "rootFolder": "Tables"
                   },
                   "annotations": []
@@ -875,9 +897,11 @@
           "secureOutput": false
         },
         "name": "FreeAppInput_Staging",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
-            "activity": "Wait1",
+            "activity": "gold_sos",
             "dependencyConditions": [
               "Succeeded"
             ]
@@ -924,8 +948,8 @@
                 "properties": {
                   "type": "Lakehouse",
                   "typeProperties": {
-                    "artifactId": "ee4f91e8-0f20-a30e-4afd-bc77941eb963",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "artifactId": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+                    "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9",
                     "rootFolder": "Tables"
                   },
                   "annotations": []
@@ -952,9 +976,11 @@
           "secureOutput": false
         },
         "name": "FreeAudit_Staging",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
-            "activity": "Wait1",
+            "activity": "FreeAppInput_Staging",
             "dependencyConditions": [
               "Succeeded"
             ]
@@ -964,8 +990,8 @@
       {
         "type": "TridentNotebook",
         "typeProperties": {
-          "notebookId": "a207b01c-b33e-b86f-47ae-1460b4f9495c",
-          "workspaceId": "00000000-0000-0000-0000-000000000000"
+          "notebookId": "b4f9495c-1460-47ae-b86f-b33ea207b01c",
+          "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -975,13 +1001,9 @@
           "secureOutput": false
         },
         "name": "bronze_FreeVisibility",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
-          {
-            "activity": "FreeAppInput_Staging",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          },
           {
             "activity": "FreeAudit_Staging",
             "dependencyConditions": [
@@ -993,8 +1015,8 @@
       {
         "type": "TridentNotebook",
         "typeProperties": {
-          "notebookId": "dc17da6c-b944-ae84-433d-5ef6460208cc",
-          "workspaceId": "00000000-0000-0000-0000-000000000000"
+          "notebookId": "460208cc-5ef6-433d-ae84-b944dc17da6c",
+          "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -1004,6 +1026,8 @@
           "secureOutput": false
         },
         "name": "Silver_FreeVisibility",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
             "activity": "bronze_FreeVisibility",
@@ -1016,8 +1040,8 @@
       {
         "type": "TridentNotebook",
         "typeProperties": {
-          "notebookId": "d061f2ac-0fd4-b181-48eb-489b4c8e9aa9",
-          "workspaceId": "00000000-0000-0000-0000-000000000000"
+          "notebookId": "4c8e9aa9-489b-48eb-b181-0fd4d061f2ac",
+          "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -1027,6 +1051,8 @@
           "secureOutput": false
         },
         "name": "gold_FreeVisibility",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
             "activity": "Silver_FreeVisibility",
@@ -1218,8 +1244,8 @@
                 "properties": {
                   "type": "Lakehouse",
                   "typeProperties": {
-                    "artifactId": "ee4f91e8-0f20-a30e-4afd-bc77941eb963",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "artifactId": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+                    "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9",
                     "rootFolder": "Tables"
                   },
                   "annotations": []
@@ -1246,9 +1272,11 @@
           "secureOutput": false
         },
         "name": "Paid_Audit_Staging",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
-            "activity": "Wait1",
+            "activity": "gold_FreeVisibility",
             "dependencyConditions": [
               "Succeeded"
             ]
@@ -1267,7 +1295,7 @@
               "type": "SqlServerTable",
               "typeProperties": {
                 "schema": "CargillManagement",
-                "table": "AdhocVisibilityAppInputReport",
+                "table": "PaidVisibilityAppInputReport",
                 "database": "PowerBI_LISV2"
               },
               "schema": [],
@@ -1295,8 +1323,8 @@
                 "properties": {
                   "type": "Lakehouse",
                   "typeProperties": {
-                    "artifactId": "ee4f91e8-0f20-a30e-4afd-bc77941eb963",
-                    "workspaceId": "00000000-0000-0000-0000-000000000000",
+                    "artifactId": "941eb963-bc77-4afd-a30e-0f20ee4f91e8",
+                    "workspaceId": "c526fa68-b203-435f-af77-ee5ab1646ef9",
                     "rootFolder": "Tables"
                   },
                   "annotations": []
@@ -1323,9 +1351,11 @@
           "secureOutput": false
         },
         "name": "PaidAppInput_Staging",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
-            "activity": "Wait1",
+            "activity": "Paid_Audit_Staging",
             "dependencyConditions": [
               "Succeeded"
             ]
@@ -1349,12 +1379,6 @@
         "dependsOn": [
           {
             "activity": "PaidAppInput_Staging",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          },
-          {
-            "activity": "Paid_Audit_Staging",
             "dependencyConditions": [
               "Succeeded"
             ]
@@ -1408,14 +1432,6 @@
         ]
       },
       {
-        "type": "Wait",
-        "typeProperties": {
-          "waitTimeInSeconds": 1
-        },
-        "name": "Wait1",
-        "dependsOn": []
-      },
-      {
         "type": "PBISemanticModelRefresh",
         "typeProperties": {
           "method": "POST",
@@ -1438,37 +1454,7 @@
         "name": "Semantic model refresh1",
         "dependsOn": [
           {
-            "activity": "gold_FreeVisibility",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          },
-          {
             "activity": "gold_PaidVisibility",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          },
-          {
-            "activity": "Gold",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          },
-          {
-            "activity": "Gold_UserAttendance",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          },
-          {
-            "activity": "gold_msl",
-            "dependencyConditions": [
-              "Succeeded"
-            ]
-          },
-          {
-            "activity": "gold_sos",
             "dependencyConditions": [
               "Succeeded"
             ]
